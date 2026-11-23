@@ -16,11 +16,24 @@ class SecurityTest extends TestCase
         foreach (Route::getRoutes() as $r) {
             $mw = implode(',', $r->gatherMiddleware());
             $uri = $r->uri();
-            if (!preg_match('/auth|api\.token|guest|signed/', $mw) && !in_array($uri, ['/', 'up', 'admin/logout'], true) && !str_starts_with($uri, 'storage/')) {
+            // the public website (routes/website.php) is meant to be open: its pages are named web.*, plus the old WordPress redirects
+            $public = str_starts_with((string) $r->getName(), 'web.') || $r->getName() === 'home'
+                || str_contains((string) $r->getActionName(), 'RedirectController');
+            if (!preg_match('/auth|api\.token|guest|signed/', $mw) && !$public && !in_array($uri, ['up', 'admin/logout'], true) && !str_starts_with($uri, 'storage/')) {
                 $open[] = $uri;
             }
         }
         $this->assertSame([], $open, 'Routes reachable without signing in');
+    }
+
+    /** The only public routes that accept data are the website's two forms, and both are rate-limited. */
+    public function test_public_website_forms_are_throttled(): void
+    {
+        foreach (['web.enquiry', 'web.apply'] as $name) {
+            $this->assertMatchesRegularExpression('/throttle:/', implode(',', Route::getRoutes()->getByName($name)->gatherMiddleware()), $name);
+        }
+        $posts = collect(Route::getRoutes())->filter(fn ($r) => str_starts_with((string) $r->getName(), 'web.') && in_array('POST', $r->methods(), true))->map->getName()->sort()->values()->all();
+        $this->assertSame(['web.apply', 'web.enquiry'], $posts);
     }
 
     public function test_no_get_route_changes_data(): void

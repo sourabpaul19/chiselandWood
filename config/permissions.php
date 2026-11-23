@@ -39,7 +39,7 @@ return [
         'assets'            => ['label' => 'Asset register & depreciation', 'actions' => $all, 'routes' => ['assets']],
         'service'           => ['label' => 'After-sales: service, warranty & AMC', 'actions' => $all, 'routes' => ['service']],
         'manufacturing'     => ['label' => 'Manufacturing: BOM & production', 'actions' => $all, 'routes' => ['boms', 'production']],
-        'hr'                => ['label' => 'HR: employees, leave & attendance', 'actions' => $all, 'routes' => ['hr']],
+        'hr'                => ['label' => 'HR: employees, leave, attendance & careers', 'actions' => $all, 'routes' => ['hr', 'careers']],
         'payroll'           => ['label' => 'Payroll, advances & claims', 'actions' => $all, 'routes' => ['payroll']],
         'incentives'        => ['label' => 'Incentive engine', 'actions' => ['view', 'create', 'edit', 'approve'], 'routes' => ['incentives']],
         'staff'             => ['label' => 'Staff',                 'actions' => $crud, 'routes' => ['staff', 'departments', 'employee-types']],
@@ -61,6 +61,7 @@ return [
         'audit'             => ['label' => 'Audit log',             'actions' => ['view'], 'routes' => ['audit-log']],
         'retail'            => ['label' => 'Experience centre: walk-ins, POS & retail orders', 'actions' => $all, 'routes' => ['retail']],
         'partners'          => ['label' => 'Dealers, architects, schemes & commission', 'actions' => $all, 'routes' => ['partners']],
+        'website'           => ['label' => 'Website content', 'actions' => $crud, 'routes' => ['website']],
         'integrations'      => ['label' => 'API tokens & integrations', 'actions' => ['view', 'create', 'delete'], 'routes' => ['api-tokens']],
     ],
 

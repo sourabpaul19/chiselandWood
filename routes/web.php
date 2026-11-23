@@ -48,10 +48,8 @@ use App\Http\Controllers\Admin\ProjectCommentController as AdminProjectCommentCo
 use App\Http\Controllers\Client\ProjectCommentController as ClientProjectCommentController;
 use App\Http\Controllers\Admin\ServiceInvoiceController;
 
-// Home address: the login page, or straight to your own portal if you are already signed in.
-Route::get('/', function () {
-    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
-})->name('home');
+// Public website (Phase 9 - replaces WordPress). The portal itself starts at /login.
+require __DIR__ . '/website.php';
 
 // Generic "home" for signed-in users (Laravel sends signed-in visitors of /login here): go to your own portal.
 Route::get('/dashboard', function () {
@@ -1001,6 +999,29 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
         Route::get('api-tokens', 'tokens')->name('api-tokens.index');
         Route::post('api-tokens', 'issueToken')->name('api-tokens.store');
         Route::post('api-tokens/{token}/revoke', 'revokeToken')->name('api-tokens.revoke');
+    });
+
+    /* ================= C&W OS - Phase 9: public website content & careers ================= */
+    Route::prefix('website')->name('website.')->controller(\App\Http\Controllers\Admin\WebsiteController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('site-details', 'settings')->name('settings');
+        Route::put('site-details', 'saveSettings')->name('settings.update');
+        Route::get('{entry}/edit', 'edit')->name('edit');
+        Route::put('{entry}', 'update')->name('update');
+        Route::delete('{entry}', 'destroy')->name('destroy');
+    });
+    Route::prefix('careers')->name('careers.')->controller(\App\Http\Controllers\Admin\CareerController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::post('/', 'store')->name('store');
+        Route::get('applications', 'applications')->name('applications');
+        Route::put('applications/{application}', 'updateApplication')->name('applications.update');
+        Route::get('applications/{application}/cv', 'resume')->name('applications.resume');
+        Route::get('{job}/edit', 'edit')->name('edit');
+        Route::put('{job}', 'update')->name('update');
+        Route::delete('{job}', 'destroy')->name('destroy');
     });
 
     Route::post('projects/{project}/rag', [ProjectController::class, 'updateRag'])->name('projects.rag');

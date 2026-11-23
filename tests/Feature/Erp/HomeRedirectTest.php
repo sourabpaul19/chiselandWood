@@ -4,19 +4,20 @@ namespace Tests\Feature\Erp;
 
 use Tests\TestCase;
 
-/** The site's home address opens the login page, or your own portal when you are signed in. */
+/** The home address is the public website; /login and /dashboard take people into their own portal. */
 class HomeRedirectTest extends TestCase
 {
-    public function test_signed_out_visitors_get_the_login_page(): void
+    public function test_home_is_the_public_website_with_a_portal_login_link(): void
     {
-        $this->get('/')->assertRedirect('/login');
-        $this->followingRedirects()->get('/')->assertOk()->assertSee('Login to your account');
+        $this->get('/')->assertOk()->assertSee('Portal login')->assertSee(route('login'), false);
+        $this->get('/login')->assertOk()->assertSee('Login to your account');
     }
 
     /** @dataProvider homes */
     public function test_signed_in_people_go_to_their_own_portal(string $email, string $landing): void
     {
-        $this->as($email)->followingRedirects()->get('/')->assertOk();
+        $this->as($email)->get('/')->assertOk()->assertSee('My portal');
+        $this->followingRedirects()->get('/dashboard')->assertOk();
         $this->assertStringStartsWith($landing, request()->path());
     }
 

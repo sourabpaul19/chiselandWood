@@ -68,3 +68,37 @@ Import `storage/backups/chiselwood-for-server-*.sql` (made with `php artisan db:
 - If `.env` was downloadable before step 1 above, treat its secrets as exposed: change the database password in cPanel.
 - The parking script on the 403 page is not part of this app. If it also appears on other error pages, ask your host about it, or search
   `public_html` for `directfwd` / `jspark` (it can also mean an injected file).
+
+## Phase 9 - the website now lives in this app (replaces WordPress)
+
+The public website (home, studio, ideas, portfolio, catalogues, estimators, careers, blog, contact) is part of this Laravel app.
+Every website form creates a **Lead** (source *Website*); CVs land in **People → Careers & Applications**. Content is edited in
+**Sales → Website** in the portal.
+
+**Before switching the domain over, deal with the WordPress compromise.** The local copy of the WordPress site showed:
+
+| Found | Meaning |
+|---|---|
+| ~290 posts about casinos, cracks and torrents (2024-2026) | SEO spam injected by an attacker |
+| Admin users `ruyocazx`, `ihhensoi` (created July 2026) | Attacker accounts |
+| Plugins `palladium-7` ("Palladium Cloak", active), `wordpress-system-framework` (encrypted `.ico` payload), empty `wp-blood-convention`, `wp-module-boot`, `wp-ontology-plexus`, `wp-police-nicolas`, `wp-requiring-component`, theme `twentyfour` | Malware / cloaking - the likely source of the parking-ad redirects |
+| Spam text inside the Privacy Policy page | Injected content |
+| `contact_form_api.php` in the site root | Public, unauthenticated, SQL-injectable, hard-coded DB password, returns all form entries |
+| `adminer.php` in the site root | Database admin tool open to the internet |
+
+Only genuine content was imported (`php artisan website:import-wp`): text is stripped to plain formatting, images are re-encoded,
+PDFs are checked, blog posts are **not** imported. Change the WordPress DB password and every WordPress/cPanel/FTP password, and
+do not copy any WordPress file into the new setup.
+
+### Going live with the website at chiselandwood.in
+
+1. Back up the WordPress files and database (for reference only), then remove WordPress from `public_html`.
+2. Make the **domain's** Document Root this app's `public/` folder (cPanel → Domains → chiselandwood.in → Document Root,
+   e.g. `/home/<user>/chiselwood-app/public`). `APP_URL=https://chiselandwood.in`, `SESSION_PATH=/`.
+   The portal is then at `https://chiselandwood.in/login`.
+3. Upload `storage/app/public/website/` (about 415 MB, mostly catalogue PDFs) to the same place on the server, then
+   `php artisan storage:link` and `php artisan migrate --force`.
+4. Old WordPress addresses (`/about-us`, `/contact-us`, `/our-catalouges`, `/our_catalogue/...`, `/living_space_idea/...` ...) redirect
+   permanently to the new pages, so search results and shared links keep working. Submit `https://chiselandwood.in/sitemap.xml`
+   in Google Search Console, and ask Google to remove the spam URLs.
+5. In the portal: **Sales → Website → Site details** - set the real phone, WhatsApp, email and social links.
