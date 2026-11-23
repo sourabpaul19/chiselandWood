@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Setting extends Model
 {
+    use \App\Models\Concerns\Auditable;
     protected $fillable = ['key', 'value', 'group'];
 
     public static function get($key, $default = null)

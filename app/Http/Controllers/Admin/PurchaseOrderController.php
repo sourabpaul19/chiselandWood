@@ -17,8 +17,9 @@ class PurchaseOrderController extends Controller
     =============================== */
     public function index()
     {
-        $orders = PurchaseOrder::with('vendor')->latest()->get();
-        return view('admin.purchase-orders.index', compact('orders'));
+        $orders = PurchaseOrder::with('vendor', 'project:id,name')->latest()->get();
+        $requests = \App\Models\ApprovalRequest::where('document_type', 'purchase_order')->latest('id')->get()->keyBy('document_id');
+        return view('admin.purchase-orders.index', compact('orders', 'requests'));
     }
 
     /* ===============================
@@ -27,7 +28,9 @@ class PurchaseOrderController extends Controller
     public function create()
     {
         $vendors = InventoryVendor::all();
-        return view('admin.purchase-orders.create', compact('vendors'));
+        $projects = \App\Models\Project::orderBy('name')->get(['id', 'name', 'project_id']);
+        $costCodes = \App\Models\CostCode::options();
+        return view('admin.purchase-orders.create', compact('vendors', 'projects', 'costCodes'));
     }
 
     /* ===============================
@@ -46,7 +49,10 @@ class PurchaseOrderController extends Controller
     {
         //dd($request->all());
         $request->validate([
-            'vendor_id' => 'required|exists:vendors,id',
+            'vendor_id' => 'required|exists:inventory_vendors,id',
+            'project_id' => 'nullable|exists:projects,id',
+            'wbs_id' => ['nullable', \Illuminate\Validation\Rule::exists('project_wbs', 'id')->where('project_id', $request->project_id)],
+            'cost_code_id' => 'nullable|exists:cost_codes,id',
             'items' => 'required|array|min:1',
             'items.*.item_id' => 'required|exists:inventory_items,id',
             'items.*.quantity' => 'required|numeric|min:1',
@@ -57,13 +63,14 @@ class PurchaseOrderController extends Controller
 
             $vendor = InventoryVendor::findOrFail($request->vendor_id);
 
-            //$companyState = config('app.company_state'); // set in config/app.php
-            $companyState = setting('company_state');
-            $gstType = ($vendor->vendor_state == $companyState) ? 'cgst_sgst' : 'igst';
+            $gstType = gst_type_for($vendor->inventory_vendor_state);
 
             $po = PurchaseOrder::create([
                 'po_number' => 'PO-' . now()->format('YmdHis'),
                 'vendor_id' => $vendor->id,
+                'project_id' => $request->project_id ?: null,
+                'wbs_id' => $request->project_id ? ($request->wbs_id ?: null) : null,
+                'cost_code_id' => $request->cost_code_id ?: ($request->wbs_id ? \App\Models\ProjectWbs::find($request->wbs_id)?->cost_code_id : null),
                 'order_date'    => now(),
                 'status' => 'draft',
                 'gst_type' => $gstType,
@@ -103,7 +110,7 @@ class PurchaseOrderController extends Controller
                 }
 
                 // Split tax
-                if ($gstType == 'intra') {
+                if ($gstType === 'cgst_sgst') {
                     $cgst = $gstAmount / 2;
                     $sgst = $gstAmount / 2;
                     $igst = 0;
@@ -159,24 +166,33 @@ class PurchaseOrderController extends Controller
     =============================== */
     public function show($id)
     {
-        $po = PurchaseOrder::with('items.item', 'vendor')->findOrFail($id);
-        return view('admin.purchase-orders.show', compact('po'));
+        $po = PurchaseOrder::with('items.item', 'vendor', 'project', 'wbs', 'costCode', 'warehouse', 'indent', 'rfq')->findOrFail($id);
+        $svc = app(\App\Services\ApprovalService::class);
+        $approval = $svc->latestFor('purchase_order', $po->id);
+        $canDecide = $approval && ($svc->canAct($approval, auth()->user()) || auth()->user()->isSuperAdmin());
+        return view('admin.purchase-orders.show', compact('po', 'approval', 'canDecide'));
     }
 
     /* ===============================
        APPROVE
     =============================== */
-    public function approve($id)
+    /**
+     * Send a draft PO through the approval rules (Purchase review, Director above ₹1 lakh).
+     * The PO becomes "approved" only when the last step signs off - see App\Services\ApprovalService.
+     */
+    public function submitForApproval($id)
     {
-        $po = PurchaseOrder::findOrFail($id);
+        $po = PurchaseOrder::with('vendor')->findOrFail($id);
 
         if ($po->status !== 'draft') {
-            return back()->with('error', 'Only draft orders can be approved');
+            return back()->with('error', 'Only draft orders can be sent for approval.');
         }
 
-        $po->update(['status' => 'approved']);
+        $req = app(\App\Services\ApprovalService::class)->submit('purchase_order', $po);
 
-        return back()->with('success', 'Purchase Order Approved');
+        return back()->with('success', $req
+            ? $po->po_number . ' sent for approval - waiting for ' . ($req->currentStep()['label'] ?? 'the approver') . '.'
+            : $po->po_number . ' approved (no approval rule applies).');
     }
 
     /* ===============================

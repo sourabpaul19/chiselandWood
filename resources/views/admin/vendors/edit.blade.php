@@ -8,7 +8,7 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Edit Vendor</h4>
+        <h4>Edit Contractor</h4>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
@@ -16,10 +16,10 @@
                 <a href="{{ route('admin.dashboard') }}">Home</a>
             </li>
             <li class="breadcrumb-item">
-                <a href="{{ route('admin.vendors.index') }}">Vendors</a>
+                <a href="{{ route('admin.vendors.index') }}">Contractors</a>
             </li>
             <li class="breadcrumb-item active" aria-current="page">
-                Edit Vendor
+                Edit Contractor
             </li>
         </ol>
     </nav>
@@ -46,16 +46,16 @@
     <div class="col-sm-8">
         <div class="postbox">
             <div class="postbox_header">
-                <h3>Vendor Information</h3>
+                <h3>Contractor Information</h3>
             </div>
 
             <div class="postbox_body">
                 <div class="row g-3">
 
-                    {{-- Vendor Name --}}
+                    {{-- Contractor Name --}}
                     <div class="col-md-4">
                         <div class="form_group">
-                            <label>Vendor Name</label>
+                            <label>Contractor Name</label>
                             <input type="text"
                                    name="name"
                                    class="textbox w-100"
@@ -98,10 +98,21 @@
                         </div>
                     </div>
 
-                    {{-- Vendor Category --}}
+                    {{-- Address (the update saves this field, so it must be on the form) --}}
+                    <div class="col-md-8">
+                        <div class="form_group">
+                            <label>Address</label>
+                            <input type="text"
+                                   name="address"
+                                   class="textbox w-100"
+                                   value="{{ old('address', $user->vendor->address) }}">
+                        </div>
+                    </div>
+
+                    {{-- Contractor Category --}}
                     <div class="col-md-4">
                         <div class="form_group">
-                            <label>Vendor Category</label>
+                            <label>Contractor Category</label>
                             <select name="vendor_category_id" class="textbox w-100">
                                 @foreach($categories as $cat)
                                     <option value="{{ $cat->id }}"
@@ -183,6 +194,8 @@
                             </div>
                         </div>
 
+                        @include('admin.partials.aadhaar-field', ['model' => $user->vendor])
+
                     {{-- Projects --}}
 <div class="col-md-12">
     <div class="form_group">
@@ -213,7 +226,7 @@
                     {{-- Document --}}
                     <div class="col-md-6">
                         <div class="form_group">
-                            <label>Vendor Document</label>
+                            <label>Contractor Document</label>
                             <input type="file"
                                    name="document"
                                    class="textbox w-100"
@@ -226,7 +239,7 @@
                             <label>Current Document</label><br/>
                         @if($user->vendor->document)
                                 <small>
-                                    <a href="{{ asset('storage/'.$user->vendor->document) }}" class="btn text-info" target="_blank">
+                                    <a href="{{ secure_file_url($user->vendor->document) }}" class="btn text-info" target="_blank">
                                         View Existing Document
                                     </a>
                                 </small>
@@ -262,7 +275,7 @@
                 </div>
 
                 <div class="action_box">
-                    <input type="submit" class="btn btn-theme" value="Update Vendor">
+                    <input type="submit" class="btn btn-theme" value="Update Contractor">
                 </div>
             </div>
         </div>

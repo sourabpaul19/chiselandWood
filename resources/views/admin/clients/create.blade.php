@@ -148,6 +148,8 @@
                         </div>
                     </div>
 
+                    @include('admin.partials.aadhaar-field')
+
                     <div class="col-sm-6">
                         <div class="form_group">
                         <label>Social Media / WhatsApp</label>
@@ -190,6 +192,7 @@
                 </div>
             </div>
         </div>
+        @include('admin.clients._commercial', ['profile' => null])
     </div>
 
     <!-- Publish Box -->

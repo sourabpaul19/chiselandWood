@@ -29,12 +29,12 @@
         <tr>
             <td>{{ $type->name }}</td>
             <td>
-                <a href="{{ route('admin.employee-types.restore',$type->id) }}"
+                <a data-method="post" href="{{ route('admin.employee-types.restore',$type->id) }}"
                 class="btn text-success">
                 Restore
                 </a>
 
-                <a href="{{ route('admin.employee-types.force',$type->id) }}"
+                <a data-method="post" href="{{ route('admin.employee-types.force',$type->id) }}"
                 onclick="return confirm('Permanent delete?')"
                 class="btn text-danger">
                 Delete Permanently

@@ -52,8 +52,8 @@
             <div class="image_wrapper">
                 @foreach($comment->images as $img)
                 <figure>
-                    <img src="{{ asset('storage/'.$img->image) }}">
-                    <a href="{{ route('admin.projects.comments.image.delete', $img->id) }}" class="delete_btn">
+                    <img src="{{ secure_file_url($img->image) }}">
+                    <a data-method="post" href="{{ route('admin.projects.comments.image.delete', $img->id) }}" class="delete_btn">
                         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-trash-2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                     </a>
                 </figure>
@@ -66,7 +66,7 @@
                 <a href="#" class="text-success" data-bs-toggle="modal" data-bs-target="#editCommentModal{{ $comment->id }}">
                     Edit
                 </a><span>|</span>
-                <a href="{{ route('admin.projects.comments.delete', $comment->id) }}" class="text-danger">
+                <a data-method="post" href="{{ route('admin.projects.comments.delete', $comment->id) }}" class="text-danger">
                     Delete
                 </a>
             </div>
@@ -97,8 +97,8 @@
                     <div class="image_wrapper">
                         @foreach($reply->images as $img)
                         <figure>
-                            <img src="{{ asset('storage/'.$img->image) }}">
-                            <a href="{{ route('admin.projects.comments.image.delete', $img->id) }}" class="delete_btn">
+                            <img src="{{ secure_file_url($img->image) }}">
+                            <a data-method="post" href="{{ route('admin.projects.comments.image.delete', $img->id) }}" class="delete_btn">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-trash-2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
                             </a>
                         </figure>
@@ -111,7 +111,7 @@
                         <a href="#" class="text-success" data-bs-toggle="modal" data-bs-target="#editCommentModal{{ $reply->id }}">
                             Edit
                         </a><span>|</span>
-                        <a href="{{ route('admin.projects.comments.delete', $reply->id) }}" class="text-danger">
+                        <a data-method="post" href="{{ route('admin.projects.comments.delete', $reply->id) }}" class="text-danger">
                             Delete
                         </a>
                     </div>
@@ -159,8 +159,8 @@
                                     <div class="d-flex flex-wrap">
                                         @foreach($reply->images as $img)
                                         <div class="position-relative me-2 mb-2">
-                                            <img src="{{ asset('storage/'.$img->image) }}" width="80" class="rounded border">
-                                            <a href="{{ route('admin.projects.comments.image.delete', $img->id) }}" 
+                                            <img src="{{ secure_file_url($img->image) }}" width="80" class="rounded border">
+                                            <a data-method="post" href="{{ route('admin.projects.comments.image.delete', $img->id) }}" 
                                                class="position-absolute top-0 end-0 btn btn-danger btn-sm p-1">&times;</a>
                                         </div>
                                         @endforeach
@@ -196,8 +196,8 @@
                             <div class="d-flex flex-wrap">
                                 @foreach($comment->images as $img)
                                 <div class="position-relative me-2 mb-2">
-                                    <img src="{{ asset('storage/'.$img->image) }}" width="80" class="rounded border">
-                                    <a href="{{ route('admin.projects.comments.image.delete', $img->id) }}" 
+                                    <img src="{{ secure_file_url($img->image) }}" width="80" class="rounded border">
+                                    <a data-method="post" href="{{ route('admin.projects.comments.image.delete', $img->id) }}" 
                                        class="position-absolute top-0 end-0 btn btn-danger btn-sm p-1">&times;</a>
                                 </div>
                                 @endforeach

@@ -4,15 +4,15 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Vendor Management</h4>
+        <h4>Contractor Management</h4>
         <div class="action_area">
-            <a href="{{ route('admin.vendors.create') }}" class="btn ms-auto">Add New Vendor</a>
+            <a href="{{ route('admin.vendors.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Contractor</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Vendors</li>
+            <li class="breadcrumb-item active" aria-current="page">Contractors</li>
         </ol>
     </nav>
 </div>
@@ -40,7 +40,7 @@
         @if(request('status'))
             <input type="hidden" name="status" value="{{ request('status') }}">
         @endif
-        <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Vendor..">
+        <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Contractor..">
         <button type="submit" class="btn">Search</button>
         @if(request('search'))
             <a href="{{ route('admin.vendors.index') }}" class="btn">Clear</a>
@@ -61,7 +61,7 @@
         </select>
 
         <select name="vendor_category_id" class="select" onchange="this.form.submit()">
-            <option value="">All Vendor Categories</option>
+            <option value="">All Contractor Categories</option>
             @foreach($categories as $d)
                 <option value="{{ $d->id }}" @selected(request('vendor_category_id')==$d->id)>
                     {{ $d->name }}
@@ -76,7 +76,7 @@
 <table class="data_table">
     <thead>
         <tr>
-            <th>Vendor ID</th>
+            <th>Contractor ID</th>
             <th>Name</th>
             <th>Category</th>
             <th>Phone</th>
@@ -88,7 +88,11 @@
         <tr>
             <td>{{ $vendor->vendor?->vendor_id ?? '-' }}</td>
             <td>
-                <p><strong>{{ $vendor->name }}</strong></p>
+                <p><strong>{{ $vendor->name }}</strong>
+                        @if(isset($fromLeads[$vendor->id]))
+                            <a href="{{ route('leads.show', $fromLeads[$vendor->id]->id) }}" class="badge bg-success" style="margin-left:4px;text-decoration:none" title="Converted from lead {{ $fromLeads[$vendor->id]->lead_id }}"><i class="fa-solid fa-trophy" style="font-size:9px"></i> From {{ $fromLeads[$vendor->id]->lead_id }}</a>
+                        @endif
+                    </p>
                 <div class="row_action">
                     <span><a href="{{ route('admin.vendors.show', $vendor->id) }}">View</a></span>
                     <span>|</span>
@@ -145,4 +149,5 @@
         @endforeach
     </tbody>
 </table>
+    <div class="pagination_wrap">{{ $vendors->withQueryString()->links() }}</div>
 @endsection

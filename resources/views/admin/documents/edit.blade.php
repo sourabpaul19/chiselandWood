@@ -1,44 +1,23 @@
 @extends('layouts.admin')
 
 @section('content')
-<h2>Edit Document</h2>
 
-@if(session('success'))
-    <p style="color:green">{{ session('success') }}</p>
-@endif
+<div class="section_header">
+    <div class="d-flex align-items-center mb-2 justify-content-between">
+        <h4>Edit Document</h4>
+    </div>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.documents.index', ['role' => $role]) }}">{{ $roles[$role] }} Documents</a></li>
+            <li class="breadcrumb-item active" aria-current="page">{{ $document->title }}</li>
+        </ol>
+    </nav>
+</div>
 
-<form action="{{ route('admin.documents.update', $document->id) }}" method="POST" enctype="multipart/form-data">
-    @csrf
-
-    <label>Title:</label>
-    <input type="text" name="title" value="{{ $document->title }}" required><br><br>
-
-    <label>Project:</label>
-    <select name="project_id" required>
-        @foreach($projects as $project)
-            <option value="{{ $project->id }}" {{ $project->id == $document->project_id ? 'selected' : '' }}>
-                {{ $project->name }}
-            </option>
-        @endforeach
-    </select><br><br>
-
-    <label>Client:</label>
-    <select name="client_id" required>
-        @foreach($clients as $client)
-            <option value="{{ $client->id }}" {{ $client->id == $document->client_id ? 'selected' : '' }}>
-                {{ $client->name }}
-            </option>
-        @endforeach
-    </select><br><br>
-
-    <p>Current File: 
-        <a href="{{ asset('storage/'.$document->file_path) }}" target="_blank">View</a>
-    </p>
-
-    <label>Replace File (optional):</label>
-    <input type="file" name="file"><br><br>
-
-    <button type="submit">Update Document</button>
-</form>
+@include('admin.documents._form', [
+    'action'      => route('admin.documents.update', $document->id),
+    'submitLabel' => 'Update Document',
+])
 
 @endsection

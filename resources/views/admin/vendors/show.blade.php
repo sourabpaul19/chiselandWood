@@ -4,14 +4,14 @@
 
 <div class="section_header">
     <div class="d-flex justify-content-between align-items-center mb-2">
-        <h4>Vendor Details</h4>
+        <h4>Contractor Details</h4>
     </div>
 
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="#">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.vendors.index') }}">Vendors</a></li>
-            <li class="breadcrumb-item active">View Vendor</li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.vendors.index') }}">Contractors</a></li>
+            <li class="breadcrumb-item active">View Contractor</li>
         </ol>
     </nav>
 </div>
@@ -21,17 +21,25 @@
     <div class="col-sm-8">
         <div class="postbox">
             <div class="postbox_header">
-                <h3>Vendor Information</h3>
+                <h3>Contractor Information</h3>
             </div>
 
             <div class="postbox_body">
                 <table class="table table-bordered">
                     <tr>
-                        <th width="30%">Vendor ID</th>
+                        <th width="30%">Contractor ID</th>
                         <td>{{ $user->vendor?->vendor_id ?? '-' }}</td>
                     </tr>
+                    @php $sourceLead = $user->vendor ? \App\Models\Lead::where('converted_type', 'vendor')->where('converted_id', $user->vendor->id)->first() : null; @endphp
+                    @if($sourceLead)
+                        <tr>
+                            <th>Came from</th>
+                            <td><a href="{{ route('leads.show', $sourceLead->id) }}">Lead {{ $sourceLead->lead_id }}</a>
+                                <span class="text-muted">· converted {{ $sourceLead->converted_at?->format('d M Y') }}</span></td>
+                        </tr>
+                    @endif
                     <tr>
-                        <th>Vendor Name</th>
+                        <th>Contractor Name</th>
                         <td>{{ $user->name }}</td>
                     </tr>
                     <tr>
@@ -47,12 +55,16 @@
                         <td>{{ $user->vendor?->phone }}</td>
                     </tr>
                     <tr>
-                        <th>Vendor Category</th>
+                        <th>Contractor Category</th>
                         <td>{{ $user->vendor?->category->name ?? '-' }}</td>
                     </tr>
                     <tr>
                         <th>GST Number</th>
-                        <td>{{ $user->vendor?->gst_number }}</td>
+                        <td>{{ $user->vendor?->gstin ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Aadhaar Number</th>
+                        <td>{{ $user->vendor?->masked_aadhaar ?? '-' }}</td>
                     </tr>
                     <tr>
                         <th>Payment Terms</th>
@@ -87,7 +99,7 @@
                         <th>Document</th>
                         <td>
                             @if($user->vendor && $user->vendor->document)
-                                <a href="{{ asset('storage/'.$user->vendor->document) }}" target="_blank">
+                                <a href="{{ secure_file_url($user->vendor->document) }}" target="_blank">
                                     View Document
                                 </a>
                             @else

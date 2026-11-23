@@ -11,7 +11,7 @@
             <a href="{{ route('admin.tasks.calendar') }}" class="btn">
                 Calendar View
             </a>
-            <a href="{{ route('admin.tasks.create') }}" class="btn ms-auto">Add New Task</a>
+            <a href="{{ route('admin.tasks.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Task</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">

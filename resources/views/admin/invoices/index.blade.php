@@ -6,7 +6,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Invoice Management</h4>
         <div class="action_area">
-            <a href="{{ route('admin.invoices.create') }}" class="btn ms-auto">Create Invoice</a>
+            <a href="{{ route('admin.invoices.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Create Invoice</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">

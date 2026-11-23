@@ -411,13 +411,13 @@ class InventoryItemController extends Controller
             ->where('reference_type', 'purchase')
             ->exists();
 
-        // 🚨 Prevent vendor change after purchase exists
+        // 🚨 Prevent supplier change after purchase exists
         if (
             $hasPurchaseTransactions &&
             $validated['vendor_id'] != $inventoryItem->vendor_id
         ) {
             return back()->withErrors([
-                'vendor_id' => 'Vendor cannot be changed after purchase transactions exist.'
+                'vendor_id' => 'Supplier cannot be changed after purchase transactions exist.'
             ]);
         }
 

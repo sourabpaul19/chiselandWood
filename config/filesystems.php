@@ -38,6 +38,16 @@ return [
             'report' => false,
         ],
 
+        // Phase 8: people's documents, contracts, signed PDFs, project files and task attachments. Never web-served directly -
+        // only through FileController (route files.show), which checks who is asking.
+        'secure' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/secure'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

@@ -28,12 +28,12 @@
         <tr>
             <td>{{ $department->name }}</td>
             <td>
-                <a href="{{ route('admin.departments.restore',$department->id) }}"
+                <a data-method="post" href="{{ route('admin.departments.restore',$department->id) }}"
                 class="btn text-success">
                 Restore
                 </a>
 
-                <a href="{{ route('admin.departments.force',$department->id) }}"
+                <a data-method="post" href="{{ route('admin.departments.force',$department->id) }}"
                 onclick="return confirm('Permanent delete?')"
                 class="btn text-danger">
                 Delete Permanently

@@ -18,8 +18,9 @@ class StaffController extends Controller
 
     public function index(Request $request)
     {
-        $query = User::with('staff.department','staff.employeeType')
-            ->where('role','staff');
+        // Every employee: staff-portal users AND back-office users who have an employee (staff) record.
+        $query = User::with('staff.department', 'staff.employeeType', 'accessRole')
+            ->where(fn ($q) => $q->where('role', 'staff')->orWhereHas('staff'));
 
         if ($request->status) {
             $query->where('status',$request->status);
@@ -84,6 +85,7 @@ class StaffController extends Controller
                 'name'     => $request->name,
                 'email'    => $request->email,
                 'password' => Hash::make('staff@123'),
+                'must_change_password' => true, // starting password - user must pick their own on first sign-in
                 'role'     => 'staff',
                 'status'   => $request->status,
             ]);
@@ -94,7 +96,7 @@ class StaffController extends Controller
             $doc = null;
             if ($request->hasFile('document')) {
                 $doc = $request->file('document')
-                    ->store('staff/documents', 'public');
+                    ->store('staff/documents', 'secure');
             }
 
             /* ======================
@@ -113,12 +115,7 @@ class StaffController extends Controller
                 'status'            => $request->status,
             ]);
 
-            /* ======================
-            GENERATE STAFF CODE
-            ====================== */
-            $staff->update([
-                'staff_id' => 'STF' . str_pad($staff->id, 5, '0', STR_PAD_LEFT),
-            ]);
+            // Staff code (STF00001...) is assigned once, by the Staff model, for every way an employee is added.
         });
 
         return redirect()
@@ -153,7 +150,7 @@ class StaffController extends Controller
         $staff = $user->staff;
 
         if ($request->hasFile('document')) {
-            $staff->document = $request->file('document')->store('staff','public');
+            $staff->document = $request->file('document')->store('staff','secure');
         }
 
         $staff->update($request->except(['document','email','status','name']));
@@ -163,6 +160,8 @@ class StaffController extends Controller
    
     public function toggleStatus(User $user)
     {
+        // Only staff-portal logins are switched here; a back-office login is managed under Users & roles.
+        abort_if($user->role !== 'staff', 404);
         $user->update([
             'status'=>$user->status === 'active' ? 'inactive' : 'active'
         ]);
@@ -227,7 +226,7 @@ class StaffController extends Controller
         DB::transaction(function () use ($user) {
 
             if ($user->staff?->document) {
-                Storage::disk('public')->delete($user->staff->document);
+                Storage::disk('secure')->delete($user->staff->document);
             }
 
             $user->staff()?->forceDelete();

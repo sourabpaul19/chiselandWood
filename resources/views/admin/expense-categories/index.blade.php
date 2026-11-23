@@ -153,6 +153,7 @@
                 @endforeach
             </tbody>
         </table>
+    <div class="pagination_wrap">{{ $categories->withQueryString()->links() }}</div>
     </div>
 </div>
 @endsection

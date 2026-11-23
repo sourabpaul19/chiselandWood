@@ -178,6 +178,7 @@
             @endforeach
 </tbody>
         </table>
+    <div class="pagination_wrap">{{ $statuses->withQueryString()->links() }}</div>
     </div>
 </div>
 @endsection

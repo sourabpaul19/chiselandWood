@@ -70,7 +70,7 @@
                         <th>Document</th>
                         <td>
                             @if($user->staff && $user->staff->document)
-                                <a href="{{ asset('storage/'.$user->staff->document) }}" target="_blank">
+                                <a href="{{ secure_file_url($user->staff->document) }}" target="_blank">
                                     View Document
                                 </a>
                             @else

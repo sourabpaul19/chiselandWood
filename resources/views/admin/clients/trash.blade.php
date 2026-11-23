@@ -5,7 +5,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Trash Clients</h4>
         <div class="action_area">
-            <a href="{{ route('admin.clients.create') }}" class="btn ms-auto">Add New Client</a>
+            <a href="{{ route('admin.clients.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Client</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">

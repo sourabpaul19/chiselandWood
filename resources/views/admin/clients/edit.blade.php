@@ -149,6 +149,8 @@
                             </div>
                         </div>
 
+                        @include('admin.partials.aadhaar-field', ['model' => $client->client])
+
                         <div class="col-sm-6">
                             <div class="form_group">
                                 <label>Social Media / WhatsApp</label>
@@ -192,7 +194,7 @@
                             <div class="form_group">
                                 <label>Current file</label><br/>
                                 @if($client->client->document)
-                                    <a href="{{ asset('storage/'.$client->client->document) }}" class="btn text-info" target="_blank">
+                                    <a href="{{ secure_file_url($client->client->document) }}" class="btn text-info" target="_blank">
                                         View Document
                                     </a>
                                 @endif
@@ -202,6 +204,7 @@
                     </div>
                 </div>
             </div>
+            @include('admin.clients._commercial', ['profile' => $client->client])
         </div>
 
         <!-- RIGHT -->

@@ -1,80 +1,46 @@
 @extends('layouts.client')
+@section('title', 'My projects')
 
 @section('content')
+@php $statusTone = ['Planning' => 'is-info', 'In Progress' => 'is-brand', 'On Hold' => 'is-warn', 'Completed' => 'is-pos']; @endphp
+<x-ins.page title="My projects" eyebrow="Projects" :printable="false"
+            subtitle="Progress, timeline and your design team for each project. Open a project to message the team.">
 
-<div class="section_header">
-    <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>All Projects</h4>
-    </div>
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Projects</li>
-        </ol>
-    </nav>
-</div>
+    @if($projects->isEmpty())
+        <x-ins.panel><div class="ins-empty"><i class="fa-regular fa-folder-open" style="color:var(--ins-muted)"></i><strong>No projects yet</strong>Your projects will appear here once they're set up.</div></x-ins.panel>
+    @endif
 
+    <div class="ins-grid ins-g-2">
+        @foreach($projects as $p)
+            <x-ins.panel :title="$p->name" :sub="($p->type->name ?? 'Project') . ' · ' . $p->project_id">
+                <x-slot:head><span class="ins-pill {{ $statusTone[$p->projectStatus->name ?? ''] ?? '' }}">{{ $p->projectStatus->name ?? '-' }}</span></x-slot:head>
 
-    <table class="data_table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Project Name</th>
-                <th>Status</th>
-                <th>Project Type</th>
-                <th>Project Status</th>
-                <th>Progress</th>
-                <th>Assigned Staff</th>
-                <th>Start Date</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($projects as $key => $project)
-                <tr>
-                    <td>{{ $key + 1 }}</td>
-                    <td>{{ $project->name }}</td>
-                    <td>{{ $project->status }}</td>
-                    <td>
-                        <span class="badge bg-info">
-                            {{ $project->type?->name ?? '-' }}
-                        </span>
-                    </td>
+                <div class="ins-bar" style="margin-bottom:14px">
+                    <div class="ins-bar-track" style="height:10px"><div class="ins-bar-fill {{ $p->progress >= 100 ? 'is-pos' : '' }}" style="width:{{ $p->progress }}%"></div></div>
+                    <span class="ins-bar-val" style="font-weight:750;color:var(--ins-ink);font-size:14px">{{ $p->progress }}%</span>
+                </div>
 
-                    <td>
-                        <span class="badge bg-secondary">
-                            {{ $project->projectStatus?->name ?? '-' }}
-                        </span>
-                    </td>
-
-                    <td style="width:140px">
-                        <div class="progress" style="height: 8px;">
-                            <div class="progress-bar" role="progressbar"
-                                    style="width: {{ $project->progress ?? 0 }}%">
-                            </div>
-                        </div>
-                        <small>{{ $project->progress ?? 0 }}%</small>
-                    </td>
-
-                    <td>
-                        @forelse($project->staffs as $project)
-                            <span class="badge bg-light text-dark mb-1">
-                                {{ $project->user->name }}
-                            </span>
+                <div class="row g-2" style="font-size:13px">
+                    <div class="col-6"><small class="text-muted d-block">Location</small>{{ $p->location ?: '-' }}</div>
+                    <div class="col-6"><small class="text-muted d-block">Budget</small>{{ $p->estimated_budget ? inr($p->estimated_budget) : '-' }}</div>
+                    <div class="col-6"><small class="text-muted d-block">Started</small>{{ $p->start_date ? \Carbon\Carbon::parse($p->start_date)->format('d M Y') : '-' }}</div>
+                    <div class="col-6"><small class="text-muted d-block">{{ $p->actual_end_date ? 'Completed' : 'Target completion' }}</small>
+                        {{ ($p->actual_end_date ?: $p->estimated_end_date) ? \Carbon\Carbon::parse($p->actual_end_date ?: $p->estimated_end_date)->format('d M Y') : '-' }}</div>
+                    <div class="col-12"><small class="text-muted d-block">Your team</small>
+                        @forelse($p->staffs as $member)
+                            <span class="ins-pill is-brand" style="margin:2px 4px 2px 0">{{ $member->user->name ?? '' }}{{ $member->designation ? ' · ' . $member->designation : '' }}</span>
                         @empty
-                            <span class="text-muted">Not Assigned</span>
+                            <span class="text-muted">Being assigned</span>
                         @endforelse
-                    </td>
-                    <td>{{ $project->created_at->format('d M Y') }}</td>
-                    <td>
-                        <a class="btn" href="{{ route('client.projects.comments', $project->id) }}">Comments</a>
-                    </td>
-                </tr>
-            @empty
-                <tr>
-                    <td colspan="4">No projects found</td>
-                </tr>
-            @endforelse
-        </tbody>
-    </table>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-3 pt-3" style="border-top:1px dashed var(--ins-line)">
+                    <span style="font-size:12.5px;color:var(--ins-muted)"><i class="fa-regular fa-comments"></i> {{ $p->comments_count }} {{ \Illuminate\Support\Str::plural('message', $p->comments_count) }}</span>
+                    <a class="ins-btn ins-btn-primary" href="{{ route('client.projects.comments', $p->id) }}"><i class="fa-regular fa-comments"></i> Open discussion</a>
+                </div>
+            </x-ins.panel>
+        @endforeach
+    </div>
+</x-ins.page>
 @endsection

@@ -9,32 +9,34 @@
     </div>
 
     <div class="side_content">
-        <div class="menu_title">Main</div>
-        <ul class="side_menu">
+        {{-- Menu grouped into sections (C&W OS). A heading shows only when the person can see something under it. --}}
+        @php ob_start(); @endphp
+            @if(auth()->user()->hasPermission('dashboard.view'))
             <li>
                 <a href="{{ route('admin.dashboard') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Dashboard Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-home">
-                            <path d="M3 9L12 2L21 9V20A2 2 0 0 1 19 22H5A2 2 0 0 1 3 20V9Z"></path>
-                            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-gauge-high side-ico" aria-hidden="true"></i></figure>
                     <span>Dashboard</span>
                 </a>
             </li>
+            @endif
+            @if(auth()->user()->hasPermission('control_tower.view'))
             <li>
-                <a href="{{ route('admin.clients.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Clients Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-users">
-                            <path d="M17 21V19A4 4 0 0 0 13 15H5A4 4 0 0 0 1 19V21"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <path d="M23 21V19A4 4 0 0 0 20 15"></path>
-                            <path d="M16 3.13A4 4 0 0 1 20 7"></path>
-                        </svg>
-                    </figure>
-                    <span>Clients Management</span>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-tower-observation side-ico" aria-hidden="true"></i></figure>
+                    <span>Control Tower</span>
+                    <i><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg></i>
+                </a>
+                <ul class="sub_menu">
+                    <li><a href="{{ route('admin.control-tower.morning') }}">Morning Screen</a></li>
+                    <li><a href="{{ route('admin.control-tower.index') }}">Control Tower</a></li>
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('reports.view'))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-chart-line side-ico" aria-hidden="true"></i></figure>
+                    <span>Reports</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
                             <polyline points="9 18 15 12 9 6"></polyline>
@@ -42,134 +44,31 @@
                     </i>
                 </a>
                 <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.clients.index') }}">All Clients</a></li>
-                    <li><a href="{{ route('admin.clients.create') }}">Add Client</a></li>
+                    <li class="parent_menu"><a href="{{ route('admin.reports') }}"><strong>All reports</strong></a></li>
+                    <li><a href="{{ route('admin.reports.monthly_profit') }}">Monthly Profit</a></li>
+                    <li><a href="{{ route('admin.reports.year_comparison') }}">Year Comparison</a></li>
+                    <li><a href="{{ route('admin.reports.sales_register') }}">Sales Register</a></li>
+                    <li><a href="{{ route('admin.reports.purchase_register') }}">Purchase Register</a></li>
+                    <li><a href="{{ route('admin.reports.gstr1') }}">GSTR-1</a></li>
+                    <li><a href="{{ route('admin.reports.supplier_performance') }}">Supplier Performance</a></li>
+                    <li><a href="{{ route('admin.reports.contractor_statement') }}">Contractor Statement</a></li>
+                    <li><a href="{{ route('admin.reports.inventory.valuation') }}">Inventory Valuation</a></li>
+                    {{-- Statements (P&L, balance sheet), collections, GST summary and TDS sit under Finance & Accounts; the full list is on All reports. --}}
                 </ul>
             </li>
-            <li>
-                <a href="{{ route('admin.staff.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Staff Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-user">
-                            <path d="M20 21V19A4 4 0 0 0 16 15H8A4 4 0 0 0 4 19V21"></path>
-                            <circle cx="12" cy="7" r="4"></circle>
-                        </svg>
-                    </figure>
-                    <span>Staff Management</span>
-                    <i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </i>
-                </a>
-                <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.staff.index') }}">All Staffs</a></li>
-                    <li><a href="{{ route('admin.staff.create') }}">Add Staff</a></li>
-                    <li><a href="{{ route('admin.departments.index') }}">Departments</a></li>
-                    <li><a href="{{ route('admin.employee-types.index') }}">Employee Type</a></li>
-                </ul>
-            </li>
-            <li>
-                <a href="{{ route('admin.projects.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Projects Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-briefcase">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 3H8V7H16V3Z"></path>
-                        </svg>
-                    </figure>
-                    <span>Project Management</span>
-                    <i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </i>
-                </a>
-                <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.projects.index') }}">All Projects</a></li>
-                    <li><a href="{{ route('admin.projects.create') }}">Add New Project</a></li>
-                    <li><a href="{{ route('admin.project-statuses.index') }}">Project Status</a></li>
-                    <li><a href="{{ route('admin.project-types.index') }}">Project Type</a></li>
-                </ul>
-            </li>
-            <li>
-                <a href="{{ route('admin.documents.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Projects Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-briefcase">
-                            <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
-                            <path d="M16 3H8V7H16V3Z"></path>
-                        </svg>
-                    </figure>
-                    <span>Documents Management</span>
-                    <i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </i>
-                </a>
-                <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.documents.index') }}">All Documents</a></li>
-                    <li><a href="{{ route('admin.documents.create') }}">Add New Documents</a></li>
-                    <li><a href="{{ route('admin.documents.signed') }}">Signed Documents</a></li>
-                </ul>
-            </li>
-            <li>
-                <a href="{{ route('admin.vendors.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Vendors Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-truck">
-                            <rect x="1" y="3" width="15" height="13"></rect>
-                            <polygon points="16 8 20 8 23 11 23 16 16 16"></polygon>
-                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                        </svg>
-                    </figure>
-                    <span>Vendor Management</span>
-                    <i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </i>
-                </a>
-                <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.vendors.index') }}">All Vendors</a></li>
-                    <li><a href="{{ route('admin.vendors.create') }}">Add New Vendor</a></li>
-                    <li><a href="{{ route('admin.vendor-category.index') }}">Vendor Category</a></li>
-                </ul>
-            </li>
-            <li>
-                <a href="{{ route('admin.inventory-vendors.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Vendors Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-truck">
-                            <rect x="1" y="3" width="15" height="13"></rect>
-                            <polygon points="16 8 20 8 23 11 23 16 16 16"></polygon>
-                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
-                        </svg>
-                    </figure>
-                    <span>Inventory Vendor Management</span>
-                    <i>
-                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
-                            <polyline points="9 18 15 12 9 6"></polyline>
-                        </svg>
-                    </i>
-                </a>
-                <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.inventory-vendors.index') }}">All Inventory Vendors</a></li>
-                    <li><a href="{{ route('admin.inventory-vendors.create') }}">Add New Inventory Vendor</a></li>
-                    <li><a href="{{ route('admin.inventory-vendor-category.index') }}">Inventory Vendor Category</a></li>
-                </ul>
-            </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">Overview</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+        @php ob_start(); @endphp
+            @if(auth()->user()->hasPermission('leads.view'))
             <li>
                 <a href="{{ route('admin.leads.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Leads Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-phone">
-                            <path d="M22 16.92V21A2 2 0 0 1 20 23C10.06 23 1 13.94 1 4A2 2 0 0 1 3 2H7.09A2 2 0 0 1 9 3.5L11.59 7.91A2 2 0 0 1 11 10.5L9.5 12A16 16 0 0 0 20 22.5L21.5 21A2 2 0 0 1 22 19.92Z"></path>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-bullseye side-ico" aria-hidden="true"></i></figure>
                     <span>Leads Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -179,23 +78,100 @@
                 </a>
                 <ul class="sub_menu">
                     <li class="parent_menu"><a href="{{ route('admin.leads.index') }}">All Leads</a></li>
-                    <li><a href="{{ route('admin.leads.create') }}">Add New Lead</a></li>
+                    @if(auth()->user()->hasPermission('leads.create'))<li><a href="{{ route('admin.leads.create') }}">Add New Lead</a></li>@endif
                     <li><a href="{{ route('admin.lead-sources.index') }}">Lead Source</a></li>
                     <li><a href="{{ route('admin.lead-statuses.index') }}">Lead Status</a></li>
                 </ul>
             </li>
-
+            @endif
+            @if(auth()->user()->canModule('tenders', 'estimates', 'quotations', 'rates'))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-calculator side-ico" aria-hidden="true"></i></figure>
+                    <span>Pre-sales</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->hasPermission('tenders.view'))<li><a href="{{ route('admin.tenders.index') }}">Tenders</a></li>@endif
+                    @if(auth()->user()->hasPermission('estimates.view'))<li><a href="{{ route('admin.estimates.index') }}">Estimates &amp; BOQ</a></li>@endif
+                    @if(auth()->user()->hasPermission('quotations.view'))<li><a href="{{ route('admin.quotations.index') }}">Quotations</a></li>@endif
+                    @if(auth()->user()->hasPermission('rates.view'))<li><a href="{{ route('admin.rates.index') }}">Rate Library</a></li>@endif
+                    @if(auth()->user()->hasPermission('reports.view'))<li><a href="{{ route('admin.reports.lead_sources') }}">Lead Source Analytics</a></li>@endif
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('clients.view'))
+            <li>
+                <a href="{{ route('admin.clients.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-handshake side-ico" aria-hidden="true"></i></figure>
+                    <span>Clients Management</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    <li class="parent_menu"><a href="{{ route('admin.clients.index') }}">All Clients</a></li>
+                    @if(auth()->user()->hasPermission('clients.create'))<li><a href="{{ route('admin.clients.create') }}">Add Client</a></li>@endif
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->canModule('retail', 'partners'))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-store side-ico" aria-hidden="true"></i></figure>
+                    <span>Retail &amp; Partners</span>
+                    <i><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg></i>
+                </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->hasPermission('retail.view'))
+                        <li><a href="{{ route('admin.retail.index') }}">Experience Centre</a></li>
+                        <li><a href="{{ route('admin.retail.walk-ins') }}">Walk-ins</a></li>
+                        @if(auth()->user()->hasPermission('retail.create'))<li><a href="{{ route('admin.retail.pos') }}">POS · New Sale</a></li>@endif
+                        <li><a href="{{ route('admin.retail.orders') }}">Retail Orders</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('partners.view'))<li><a href="{{ route('admin.partners.index') }}">Dealers &amp; Architects</a></li>@endif
+                </ul>
+            </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">Sales</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+        @php ob_start(); @endphp
+            @if(auth()->user()->hasPermission('projects.view'))
+            <li>
+                <a href="{{ route('admin.projects.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-compass-drafting side-ico" aria-hidden="true"></i></figure>
+                    <span>Project Management</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    <li class="parent_menu"><a href="{{ route('admin.projects.index') }}">All Projects</a></li>
+                    @if(auth()->user()->hasPermission('projects.create'))<li><a href="{{ route('admin.projects.create') }}">Add New Project</a></li>@endif
+                    <li><a href="{{ route('admin.project-statuses.index') }}">Project Status</a></li>
+                    <li><a href="{{ route('admin.project-types.index') }}">Project Type</a></li>
+                    @if(auth()->user()->hasPermission('contracts.view'))<li><a href="{{ route('admin.contracts.index') }}">Contracts</a></li>@endif
+                    @if(auth()->user()->hasPermission('variations.view'))<li><a href="{{ route('admin.variations.index') }}">Variations</a></li>@endif
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('tasks.view'))
             <li>
                 <a href="{{ route('admin.tasks.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-list-check side-ico" aria-hidden="true"></i></figure>
                     <span>Task Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -205,22 +181,127 @@
                 </a>
                 <ul class="sub_menu">
                     <li class="parent_menu"><a href="{{ route('admin.tasks.index') }}">All Tasks</a></li>
-                    <li><a href="{{ route('admin.tasks.create') }}">Add New Task</a></li>
+                    @if(auth()->user()->hasPermission('tasks.create'))<li><a href="{{ route('admin.tasks.create') }}">Add New Task</a></li>@endif
                     <li><a href="{{ route('admin.task-priorities.index') }}">Task Priority</a></li>
                     <li><a href="{{ route('admin.task-statuses.index') }}">Task Status</a></li>
                 </ul>
             </li>
+            @endif
+            @if(auth()->user()->canModule('site', 'subcontract', 'quality', 'design'))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-helmet-safety side-ico" aria-hidden="true"></i></figure>
+                    <span>Site Execution</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->canModule('site', 'quality'))<li><a href="{{ route('site.index') }}">Sites, DPR &amp; Schedule</a></li>@endif
+                    @if(auth()->user()->hasPermission('subcontract.view'))<li><a href="{{ route('admin.work-orders.index') }}">Work Orders &amp; RA Bills</a></li>@endif
+                    @if(auth()->user()->hasPermission('design.view'))
+                        <li><a href="{{ route('admin.drawings.index') }}">Drawing Register</a></li>
+                        <li><a href="{{ route('admin.rfis.index') }}">RFIs</a></li>
+                        <li><a href="{{ route('admin.material-approvals.index') }}">Material Approvals</a></li>
+                    @endif
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('documents.view'))
+            <li>
+                <a href="{{ route('admin.documents.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-file-signature side-ico" aria-hidden="true"></i></figure>
+                    <span>Documents Management</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    <li class="parent_menu"><a href="{{ route('admin.documents.index') }}">All Documents</a></li>
+                    <li><a href="{{ route('admin.documents.index', ['role' => 'client']) }}">Client Documents</a></li>
+                    <li><a href="{{ route('admin.documents.index', ['role' => 'vendor']) }}">Contractor Documents</a></li>
+                    @if(auth()->user()->hasPermission('documents.create'))<li><a href="{{ route('admin.documents.create') }}">Add New Documents</a></li>@endif
+                    <li><a href="{{ route('admin.documents.signed') }}">Signed Documents</a></li>
+                </ul>
+            </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">Projects</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+        @php ob_start(); @endphp
+            @if(auth()->user()->canModule("indents", "purchase", "payables"))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-cart-flatbed side-ico" aria-hidden="true"></i></figure>
+                    <span>Procurement</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->hasPermission("indents.view"))<li><a href="{{ route('admin.indents.index') }}">Material Indents</a></li>@endif
+                    @if(auth()->user()->hasPermission("purchase.view"))
+                        <li><a href="{{ route('admin.rfqs.index') }}">RFQs &amp; Comparison</a></li>
+                        <li><a href="{{ route('admin.purchase-orders.index') }}">Purchase Orders</a></li>
+                        <li><a href="{{ route('admin.purchase-receipts.index') }}">Goods Receipts (GRN)</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission("payables.view"))
+                        <li><a href="{{ route('admin.vendor-bills.index') }}">Supplier Bills</a></li>
+                        <li><a href="{{ route('admin.vendor-payments.index') }}">Supplier Payments</a></li>
+                    @endif
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('inventory_vendors.view'))
+            <li>
+                <a href="{{ route('admin.inventory-vendors.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-truck-ramp-box side-ico" aria-hidden="true"></i></figure>
+                    <span>Suppliers</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    <li class="parent_menu"><a href="{{ route('admin.inventory-vendors.index') }}">All Suppliers</a></li>
+                    @if(auth()->user()->hasPermission('inventory_vendors.create'))<li><a href="{{ route('admin.inventory-vendors.create') }}">Add Supplier</a></li>@endif
+                    <li><a href="{{ route('admin.inventory-vendor-category.index') }}">Supplier Categories</a></li>
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('vendors.view'))
+            <li>
+                <a href="{{ route('admin.vendors.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-truck side-ico" aria-hidden="true"></i></figure>
+                    <span>Contractors</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    <li class="parent_menu"><a href="{{ route('admin.vendors.index') }}">All Contractors</a></li>
+                    @if(auth()->user()->hasPermission('vendors.create'))<li><a href="{{ route('admin.vendors.create') }}">Add Contractor</a></li>@endif
+                    <li><a href="{{ route('admin.vendor-category.index') }}">Contractor Categories</a></li>
+                </ul>
+            </li>
+            @endif
+            @if(auth()->user()->hasPermission('inventory.view'))
             <li>
                 <a href="{{ route('admin.inventory-items.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-boxes-stacked side-ico" aria-hidden="true"></i></figure>
                     <span>Inventory Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -230,23 +311,47 @@
                 </a>
                 <ul class="sub_menu">
                     <li class="parent_menu"><a href="{{ route('admin.inventory-items.index') }}">All Items</a></li>
-                    <li><a href="{{ route('admin.inventory-items.create') }}">Add New Item</a></li>
+                    @if(auth()->user()->hasPermission('inventory.create'))<li><a href="{{ route('admin.inventory-items.create') }}">Add New Item</a></li>@endif
                     <li><a href="{{ route('admin.inventory-categories.index') }}">Inventory Categories</a></li>
                     <li><a href="{{ route('admin.inventory-units.index') }}">Inventory Units</a></li>
                     <li><a href="{{ route('admin.inventory-brands.index') }}">Inventory Brands</a></li>
+                    <li><a href="{{ route('admin.stock.index') }}">Stock by Location</a></li>
+                    <li><a href="{{ route('admin.stock.movements') }}">Issue / Return / Transfer</a></li>
                 </ul>
             </li>
+            @endif
+            @if(auth()->user()->canModule('assets', 'service', 'manufacturing'))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-gears side-ico" aria-hidden="true"></i></figure>
+                    <span>Operations</span>
+                    <i><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg></i>
+                </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->hasPermission('service.view'))
+                        <li><a href="{{ route('admin.service.index') }}">After-sales Service</a></li>
+                        <li><a href="{{ route('admin.service.warranties') }}">Warranties &amp; AMC</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('manufacturing.view'))
+                        <li><a href="{{ route('admin.production.index') }}">Factory Production</a></li>
+                        <li><a href="{{ route('admin.boms.index') }}">Bills of Materials</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('assets.view'))<li><a href="{{ route('admin.assets.index') }}">Asset Register</a></li>@endif
+                </ul>
+            </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">Supply chain</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+        @php ob_start(); @endphp
+            @if(auth()->user()->hasPermission('sales_invoices.view'))
             <li>
                 <a href="{{ route('admin.invoices.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-file-invoice side-ico" aria-hidden="true"></i></figure>
                     <span>Invoice Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -256,20 +361,14 @@
                 </a>
                 <ul class="sub_menu">
                     <li class="parent_menu"><a href="{{ route('admin.invoices.index') }}">All Invoices</a></li>
-                    <li><a href="{{ route('admin.invoices.create') }}">Add New Invoice</a></li>
+                    @if(auth()->user()->hasPermission('sales_invoices.create'))<li><a href="{{ route('admin.invoices.create') }}">Add New Invoice</a></li>@endif
                 </ul>
             </li>
+            @endif
+            @if(auth()->user()->hasPermission('service_invoices.view'))
             <li>
                 <a href="{{ route('admin.service-invoices.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-file-invoice-dollar side-ico" aria-hidden="true"></i></figure>
                     <span>Service Invoice Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -279,48 +378,49 @@
                 </a>
                 <ul class="sub_menu">
                     <li class="parent_menu"><a href="{{ route('admin.service-invoices.index') }}">All Service Invoices</a></li>
-                    <li><a href="{{ route('admin.service-invoices.create') }}">Add New Service Invoice</a></li>
+                    @if(auth()->user()->hasPermission('service_invoices.create'))<li><a href="{{ route('admin.service-invoices.create') }}">Add New Service Invoice</a></li>@endif
                 </ul>
             </li>
+            @endif
+            @if(auth()->user()->canModule('client_billing', 'ledger', 'tax', 'controls'))
             <li>
-                <a href="{{ route('admin.purchase-orders.index') }}">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-scale-balanced side-ico" aria-hidden="true"></i></figure>
+                    <span>Finance &amp; Accounts</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
                         </svg>
-                    </figure>
-                    <span>Create PO</span>
+                    </i>
                 </a>
+                <ul class="sub_menu">
+                    @if(auth()->user()->hasPermission('client_billing.view'))
+                        <li><a href="{{ route('admin.collections.index') }}">Collections</a></li>
+                        <li><a href="{{ route('admin.client-ra-bills.index') }}">Client RA Bills</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('controls.view'))
+                        <li><a href="{{ route('admin.cash-flow.index') }}">Cash-flow Forecast</a></li>
+                        <li><a href="{{ route('admin.project-pl.index') }}">Project P&amp;L &amp; Cost Control</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('ledger.view'))
+                        <li><a href="{{ route('admin.journals.index') }}">Day Book &amp; Ledgers</a></li>
+                        <li><a href="{{ route('admin.financials.profit-loss') }}">Profit &amp; Loss</a></li>
+                        <li><a href="{{ route('admin.financials.balance-sheet') }}">Balance Sheet</a></li>
+                        <li><a href="{{ route('admin.financials.trial-balance') }}">Trial Balance</a></li>
+                        <li><a href="{{ route('admin.bank-book.index') }}">Bank &amp; Cash</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('tax.view'))
+                        <li><a href="{{ route('admin.tds.index') }}">TDS</a></li>
+                        <li><a href="{{ route('admin.gst-summary.index') }}">GST Summary</a></li>
+                        <li><a href="{{ route('admin.e-invoice.index') }}">E-invoice (IRN)</a></li>
+                    @endif
+                </ul>
             </li>
-            <li>
-                <a href="{{ route('admin.purchase-receipts.index') }}">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
-                    <span>Create GRN</span>
-                </a>
-            </li>
+            @endif
+            @if(auth()->user()->hasPermission('expenses.view'))
             <li>
                 <a href="{{ route('admin.expenses.index') }}" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
+                    <figure><i class="fa-solid fa-wallet side-ico" aria-hidden="true"></i></figure>
                     <span>Expenses</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
@@ -333,18 +433,20 @@
                     <li><a href="{{ route('admin.expense-categories.index') }}">Expense Categories</a></li>
                 </ul>
             </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">Finance</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+        @php ob_start(); @endphp
+            @if(auth()->user()->hasPermission('staff.view'))
             <li>
-                <a href="#" class="menu_toggle">
-                    <figure>
-                        <!-- Tasks Icon -->
-                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-calendar">
-                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                            <line x1="16" y1="2" x2="16" y2="6"></line>
-                            <line x1="8" y1="2" x2="8" y2="6"></line>
-                            <line x1="3" y1="10" x2="21" y2="10"></line>
-                        </svg>
-                    </figure>
-                    <span>Reports</span>
+                <a href="{{ route('admin.staff.index') }}" class="menu_toggle">
+                    <figure><i class="fa-solid fa-id-badge side-ico" aria-hidden="true"></i></figure>
+                    <span>Staff Management</span>
                     <i>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
                             <polyline points="9 18 15 12 9 6"></polyline>
@@ -352,32 +454,106 @@
                     </i>
                 </a>
                 <ul class="sub_menu">
-                    <li class="parent_menu"><a href="{{ route('admin.reports.gstr1') }}">GSTR-1 Report</a></li>
-                    <li><a href="{{ route('admin.reports.financial.summary') }}">Financial Summary</a></li>
-                    <li><a href="{{ route('admin.reports.monthly_profit') }}">Monthly Profit</a></li>
-                    <li><a href="{{ route('admin.reports.expense_category') }}">Expense By Category</a></li>
-                    <li><a href="{{ route('admin.reports.tax_summary') }}">Tax Summary</a></li>
-                    <li><a href="{{ route('admin.reports.outstanding') }}">Outstanding</a></li>
-                    <li><a href="{{ route('admin.reports.cashflow') }}">Cashflow</a></li>
-                    <li><a href="{{ route('admin.reports.balance.sheet') }}">Balance Sheet</a></li>
-                    <li><a href="{{ route('admin.reports.profit.loss') }}">Profit Loss</a></li>
-                    <li><a href="{{ route('admin.reports.revenue.chart') }}">Revenue Chart</a></li>
-                    <li><a href="{{ route('admin.reports.profit.product') }}">Profit By Product</a></li>
-                    <li><a href="{{ route('admin.reports.profit.client') }}">Profit By Client</a></li>
-                    <li><a href="{{ route('admin.reports.gst.wise') }}">GST Wise Revenue</a></li>
-                    <li><a href="{{ route('admin.reports.year_comparison') }}">Year Comparison</a></li>
-                    <li><a href="{{ route('admin.reports.inventory.valuation') }}">Inventory Valuation</a></li>
-                    <li><a href="{{ route('admin.reports.aging_report') }}">Aging Report</a></li>
-                    <li><a href="{{ route('admin.reports.stock.aging') }}">Stock Aging</a></li>
-                    <li><a href="{{ route('admin.reports.low.stock') }}">Low Stock</a></li>
-                    <li><a href="{{ route('admin.reports.daily.closing') }}">Daily Closing</a></li>
-                    <li><a href="{{ route('admin.reports.dead.stock') }}">Dead Stock</a></li>
+                    <li class="parent_menu"><a href="{{ route('admin.staff.index') }}">All Staffs</a></li>
+                    @if(auth()->user()->hasPermission('staff.create'))<li><a href="{{ route('admin.staff.create') }}">Add Staff</a></li>@endif
+                    <li><a href="{{ route('admin.departments.index') }}">Departments</a></li>
+                    <li><a href="{{ route('admin.employee-types.index') }}">Employee Type</a></li>
                 </ul>
-            </li>            
+            </li>
+            @endif
+            @if(auth()->user()->canModule('hr', 'payroll', 'incentives') || \App\Models\Staff::forUser(auth()->user()))
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-people-group side-ico" aria-hidden="true"></i></figure>
+                    <span>People &amp; Payroll</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    @if(\App\Models\Staff::forUser(auth()->user()))<li><a href="{{ route('me.index') }}">My Pay &amp; Leave</a></li>@endif
+                    @if(auth()->user()->hasPermission('hr.view'))
+                        <li><a href="{{ route('admin.hr.dashboard') }}">People Dashboard</a></li>
+                        <li><a href="{{ route('admin.hr.employees') }}">Employees</a></li>
+                        <li><a href="{{ route('admin.hr.leave') }}">Leave &amp; Holidays</a></li>
+                        <li><a href="{{ route('admin.hr.attendance') }}">Attendance Register</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('payroll.view'))
+                        <li><a href="{{ route('admin.payroll.index') }}">Payroll</a></li>
+                        <li><a href="{{ route('admin.payroll.claims') }}">Advances &amp; Claims</a></li>
+                        <li><a href="{{ route('admin.payroll.statutory') }}">PF · ESI · PT</a></li>
+                    @endif
+                    @if(auth()->user()->hasPermission('incentives.view'))<li><a href="{{ route('admin.incentives.index') }}">Incentives</a></li>@endif
+                </ul>
+            </li>
+            @endif
+        @php $__menuSection = trim(ob_get_clean()); @endphp
+        @if($__menuSection !== '')
+        <div class="menu_title">People</div>
+        <ul class="side_menu">
+            {!! $__menuSection !!}
+        </ul>
+        @endif
+
+        @php
+            $u = auth()->user();
+            $showSetup = $u->canModule('organisation', 'users', 'approvals', 'settings', 'integrations');
+        @endphp
+        <div class="menu_title">Control</div>
+        <ul class="side_menu">
+            <li>
+                <a href="{{ route('admin.approvals.index') }}">
+                    <figure><i class="fa-solid fa-stamp side-ico" aria-hidden="true"></i></figure>
+                    <span>Approvals</span>
+                    @if(($hdrApprovals ?? 0) > 0)<b class="ms-auto badge rounded-pill" style="background:var(--ins-warn)">{{ $hdrApprovals }}</b>@endif
+                </a>
+            </li>
+            @if($u->hasPermission('audit.view'))
+            <li>
+                <a href="{{ route('admin.audit-log.index') }}">
+                    <figure><i class="fa-solid fa-clock-rotate-left side-ico" aria-hidden="true"></i></figure>
+                    <span>Audit Log</span>
+                </a>
+            </li>
+            @endif
+            @if($showSetup)
+            <li>
+                <a href="#" class="menu_toggle">
+                    <figure><i class="fa-solid fa-gear side-ico" aria-hidden="true"></i></figure>
+                    <span>Setup</span>
+                    <i>
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
+                    </i>
+                </a>
+                <ul class="sub_menu">
+                    @if($u->hasPermission('organisation.view'))
+                        <li><a href="{{ route('admin.companies.index') }}">Companies, Branches &amp; Sites</a></li>
+                        <li><a href="{{ route('admin.cost-codes.index') }}">Cost Codes &amp; WBS</a></li>
+                    @endif
+                    @if($u->hasPermission('users.view'))
+                        <li><a href="{{ route('admin.users.index') }}">Users</a></li>
+                        <li><a href="{{ route('admin.roles.index') }}">Roles &amp; Permissions</a></li>
+                    @endif
+                    @if($u->hasPermission('approvals.view'))
+                        <li><a href="{{ route('admin.approval-rules.index') }}">Approval Rules</a></li>
+                    @endif
+                    @if($u->hasPermission('settings.view'))
+                        <li><a href="{{ route('admin.settings.index') }}">Company Settings</a></li>
+                    @endif
+                    @if($u->hasPermission('integrations.view'))
+                        <li><a href="{{ route('admin.api-tokens.index') }}">API Tokens</a></li>
+                    @endif
+                </ul>
+            </li>
+            @endif
         </ul>
     </div>
     <div class="side_footer">
-        <a href="{{ route('admin.settings.index') }}" class="profile_btn">
+        <a href="{{ auth()->user()->hasPermission('settings.view') ? route('admin.settings.index') : route('account.password') }}" class="profile_btn" title="{{ auth()->user()->accessRole?->name }}">
             <figure>
                 <img src="https://ui-avatars.com/api/?background=ffffff&color=000" />
             </figure>

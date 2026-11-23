@@ -62,11 +62,7 @@ class InvoiceController extends Controller
         DB::transaction(function () use ($request) {
 
             $client       = Client::findOrFail($request->client_id);
-            //$companyState = strtolower(config('app.company_state', 'WB'));
-            $companyState = setting('company_state');
-            $clientState  = strtolower($client->client_state);
-
-            $gstType = ($clientState === $companyState) ? 'cgst_sgst' : 'igst';
+            $gstType = gst_type_for($client->client_state);
 
             $draftNo = 'DRAFT-' . now()->format('YmdHis'); // Temporary number
 
@@ -325,11 +321,7 @@ class InvoiceController extends Controller
             $subtotal = $totalCgst = $totalSgst = $totalIgst = 0;
 
             $client       = Client::findOrFail($request->client_id);
-            //$companyState = strtolower(config('app.company_state', 'WB'));
-
-            $companyState = setting('company_state');
-            $clientState  = strtolower($client->client_state);
-            $gstType      = ($clientState === $companyState) ? 'cgst_sgst' : 'igst';
+            $gstType      = gst_type_for($client->client_state);
 
             /* ===============================
             3️⃣ APPLY NEW ITEMS
@@ -488,7 +480,7 @@ class InvoiceController extends Controller
         )->setPaper('A4');
 
         return $pdf->download(
-            'Invoice-'.$invoice->invoice_no.'.pdf'
+            'Invoice-'.file_safe($invoice->invoice_no).'.pdf'
         );
     }
 
@@ -551,7 +543,7 @@ class InvoiceController extends Controller
 
             // ✅ 1️⃣ Lock Invoice
             $invoice->update([
-                'invoice_no'     => 'INV-' . now()->format('YmdHis'),
+                'invoice_no'     => next_invoice_no('INV'),   // consecutive FY series, max 16 characters (GST)
                 'is_final'       => true,
                 'status'         => 'active',
                 'payment_status' => 'unpaid',

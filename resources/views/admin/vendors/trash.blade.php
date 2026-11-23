@@ -3,16 +3,16 @@
 @section('content')
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Trashed Vendors</h4>
+        <h4>Trashed Contractors</h4>
         <div class="action_area">
-            <a href="{{ route('admin.vendors.create') }}" class="btn ms-auto">Add New Vendor</a>
+            <a href="{{ route('admin.vendors.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Contractor</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.vendors.index') }}">Vendors</a></li>
-            <li class="breadcrumb-item active">Trashed Vendors</li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.vendors.index') }}">Contractors</a></li>
+            <li class="breadcrumb-item active">Trashed Contractors</li>
         </ol>
     </nav>
 </div>
@@ -25,8 +25,8 @@
 <table class="data_table">
     <thead>
         <tr>
-            <th>Vendor ID</th>
-            <th>Vendor Name</th>
+            <th>Contractor ID</th>
+            <th>Contractor Name</th>
             <th>Email</th>
             <th>Deleted At</th>
             <th>Action</th>
@@ -65,7 +65,7 @@
             </td>
         </tr>
     @empty
-        <tr><td colspan="5" class="text-center">No vendor</td></tr>
+        <tr><td colspan="5" class="text-center">No contractor</td></tr>
         @endforelse
     </tbody>
 </table>

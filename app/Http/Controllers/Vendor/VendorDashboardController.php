@@ -3,42 +3,52 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Document;
 use App\Models\Project;
-use App\Models\Vendor;
-use Illuminate\Support\Facades\Auth;
+use App\Support\Portal;
+use Illuminate\Support\Facades\DB;
 
+/** Contractor portal: only projects this contractor is assigned to. */
 class VendorDashboardController extends Controller
 {
-    /**
-     * Vendor Project List
-     */
     public function dashboard()
     {
-        $user = auth()->user();
+        $vendor = Portal::vendor();
+        $projects = $this->projectsQuery($vendor->id)->get();
 
-        // Example based on your system
+        $documents = Document::with('project')->where('user_id', auth()->id())->latest()->get();
+        $updates = DB::table('project_comments as c')
+            ->join('users as u', 'u.id', '=', 'c.user_id')
+            ->join('projects as p', 'p.id', '=', 'c.project_id')
+            ->whereIn('c.project_id', $projects->pluck('id'))
+            ->where('c.user_id', '!=', auth()->id())
+            ->latest('c.created_at')->limit(6)
+            ->get(['c.comment', 'c.created_at', 'c.user_type', 'u.name as author', 'p.id as project_id', 'p.name as project']);
 
-        return view('vendor.dashboard', compact('user'));
+        $active = $projects->filter(fn ($p) => ($p->projectStatus->name ?? '') !== 'Completed');
+
+        return view('vendor.dashboard', [
+            'vendor'    => $vendor->load('category'),
+            'projects'  => $projects,
+            'active'    => $active,
+            'documents' => $documents,
+            'toSign'    => $documents->where('is_signed', false),
+            'updates'   => $updates,
+        ]);
     }
+
     public function projects()
     {
-        $userId = Auth::id();
-
-        // Get vendor record using logged-in user
-        $vendor = Vendor::where('user_id', $userId)->first();
-
-        if (!$vendor) {
-            abort(404, 'Vendor not found');
-        }
-
-        // Fetch projects assigned to this vendor
-        $projects = Project::whereHas('vendors', function ($q) use ($vendor) {
-                $q->where('vendors.id', $vendor->id);
-            })
-            ->orderBy('start_date', 'desc')
-            ->get();
+        $projects = $this->projectsQuery(Portal::vendor()->id)->get();
 
         return view('vendor.projects', compact('projects'));
+    }
+
+    private function projectsQuery(int $vendorId)
+    {
+        return Project::with(['projectStatus', 'type', 'client.user', 'staffs.user'])
+            ->withCount('comments')
+            ->whereHas('vendors', fn ($q) => $q->where('vendors.id', $vendorId))
+            ->orderByDesc('start_date');
     }
 }

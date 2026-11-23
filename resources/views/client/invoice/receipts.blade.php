@@ -1,43 +1,36 @@
 @extends('layouts.client')
+@section('title', 'Receipts · ' . $invoice->invoice_no)
 
 @section('content')
-<div class="section_header">
-    <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Invoice #{{ $invoice->id }} Receipts</h4>
-    </div>
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Invoices</li>
-        </ol>
-    </nav>
-</div>
+<x-ins.page :title="'Receipts for ' . $invoice->invoice_no" eyebrow="Billing" :printable="false"
+            :subtitle="'Invoice dated ' . \Carbon\Carbon::parse($invoice->invoice_date)->format('d M Y') . ' for ' . inr($invoice->grand_total, 2) . '.'">
+    <x-slot:actions>
+        <a href="{{ route('client.invoices') }}" class="ins-btn"><i class="fa-solid fa-arrow-left"></i> All invoices</a>
+        <a href="{{ route('client.invoice.pdf', $invoice->id) }}" class="ins-btn ins-btn-primary"><i class="fa-solid fa-file-pdf"></i> Invoice PDF</a>
+    </x-slot:actions>
 
-<table class="data_table">
-    <thead>
-        <tr>
-            <th>Receipt No</th>
-            <th>Amount Paid</th>
-            <th>Payment Method</th>
-            <th>Payment Date</th>
-            <th>Action</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach($receipts as $receipt)
-        <tr>
-            <td>{{ $receipt->receipt_no }}</td>
-            <td>{{ $receipt->amount }}</td>
-            <td>{{ $receipt->payment_method }}</td>
-            <td>{{ $receipt->payment_date }}</td>
-            <td>
-                <a href="{{ route('client.receipt.download', $receipt->id) }}" 
-                class="btn" target="_blank">
-                Download PDF
-                </a>
-            </td>
-        </tr>
-        @endforeach
-    </tbody>
-</table>
+    <x-ins.panel title="Payments received" flush>
+        <div class="ins-table-wrap">
+            <table class="ins-table">
+                <thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th class="num">Amount</th><th></th></tr></thead>
+                <tbody>
+                    @forelse($receipts as $r)
+                        <tr>
+                            <td class="strong">{{ $r->receipt_no }}</td>
+                            <td class="muted">{{ \Carbon\Carbon::parse($r->payment_date)->format('d M Y') }}</td>
+                            <td>{{ $r->payment_method }}</td>
+                            <td class="num strong">{{ inr($r->amount, 2) }}</td>
+                            <td class="num"><a href="{{ route('client.receipt.download', $r->id) }}" class="ins-btn" style="height:30px"><i class="fa-solid fa-download"></i> PDF</a></td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5"><div class="ins-empty"><strong>No payments recorded yet</strong></div></td></tr>
+                    @endforelse
+                </tbody>
+                @if($receipts->isNotEmpty())
+                    <tfoot><tr><td colspan="3">Total paid</td><td class="num">{{ inr($receipts->sum('amount'), 2) }}</td><td></td></tr></tfoot>
+                @endif
+            </table>
+        </div>
+    </x-ins.panel>
+</x-ins.page>
 @endsection

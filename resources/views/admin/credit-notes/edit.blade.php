@@ -3,10 +3,22 @@
 @section('content')
 
 
+<div class="section_header">
+    <div class="d-flex align-items-center mb-2 justify-content-between">
+        <h4>Edit Credit Note · {{ $creditNote->credit_note_no }}</h4>
+    </div>
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.invoices.show', $creditNote->invoice_id) }}">Invoice {{ $creditNote->invoice->invoice_no }}</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Edit Credit Note</li>
+        </ol>
+    </nav>
+</div>
+
 <div class="card">
     <div class="card-header">
-        <h4>Edit Credit Note: {{ $creditNote->credit_note_no }}</h4>
-        <p class="mb-0">Client: <strong>{{ $creditNote->client->name }}</strong></p>
+        <p class="mb-0">Client: <strong>{{ $creditNote->client->company_name ?: optional($creditNote->client->user)->name }}</strong></p>
         <small>Invoice: {{ $creditNote->invoice->invoice_no }} | State: {{ $creditNote->client->client_state }}</small>
     </div>
 

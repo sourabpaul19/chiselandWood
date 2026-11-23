@@ -4,13 +4,13 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Trashed Vendor Categories</h4>
+        <h4>Trashed Supplier Categories</h4>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.inventory-vendor-category.index') }}">Inventory Vendor Categories</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Trashed Vendor Categories</li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.inventory-vendor-category.index') }}">Supplier Categories</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Trashed Supplier Categories</li>
         </ol>
     </nav>
 </div>

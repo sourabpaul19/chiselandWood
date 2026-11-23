@@ -8,8 +8,8 @@
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.documents.index') }}">All Documents</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('client.dashboard') }}">Home</a></li>
+            <li class="breadcrumb-item"><a href="{{ route('client.documents.index') }}">Your Documents</a></li>
             <li class="breadcrumb-item active" aria-current="page">{{ $document->title }} | Project: {{ $document->project->name }}</li>
         </ol>
     </nav>
@@ -17,7 +17,7 @@
 
 <div class="row">
     <div class="col-sm-8">
-        <iframe src="{{ asset('storage/'.$document->file_path) }}" width="100%" height="800px"></iframe>
+        <iframe src="{{ secure_file_url($document->file_path) }}" width="100%" height="800px"></iframe>
     </div>
     <div class="col-sm-4">
         
@@ -67,7 +67,7 @@
                     <p>Document already signed.</p>
                 </div>
                 <div class="action_box">
-                    <a href="{{ asset('storage/'.$document->signed_file_path) }}" target="_blank" class="btn btn-theme" >View Signed Document</a>
+                    <a href="{{ secure_file_url($document->signed_file_path) }}" target="_blank" class="btn btn-theme" >View Signed Document</a>
                 </div>
             </div>
             @endif

@@ -124,7 +124,7 @@
                         <div class="form_group">
                             <label>Current file</label><br/>
                             @if($user->staff && $user->staff->document)
-                                <a href="{{ asset('storage/'.$user->staff->document) }}" class="btn text-info" target="_blank">View Document</a>
+                                <a href="{{ secure_file_url($user->staff->document) }}" class="btn text-info" target="_blank">View Document</a>
                             @endif
                         </div>
                     </div>

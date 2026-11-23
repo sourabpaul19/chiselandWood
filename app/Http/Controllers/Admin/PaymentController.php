@@ -137,7 +137,7 @@ class PaymentController extends Controller
             );
 
             return $pdf->download(
-                'Service-Receipt-' . $payment->receipt_no . '.pdf'
+                'Service-Receipt-' . file_safe($payment->receipt_no) . '.pdf'
             );
 
         } else {
@@ -151,7 +151,7 @@ class PaymentController extends Controller
             );
 
             return $pdf->download(
-                'Payment-Receipt-' . $payment->receipt_no . '.pdf'
+                'Payment-Receipt-' . file_safe($payment->receipt_no) . '.pdf'
             );
         }
     }

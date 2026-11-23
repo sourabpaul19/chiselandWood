@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Rules\Aadhaar as AadhaarRule;
 use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\User;
@@ -62,7 +63,9 @@ class ClientController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        return view('admin.clients.index', compact('clients'));
+        $fromLeads = \App\Models\Lead::sourceMap('client');
+
+        return view('admin.clients.index', compact('clients', 'fromLeads'));
     }
 
 
@@ -102,7 +105,7 @@ class ClientController extends Controller
     //         $document = null;
     //         if ($request->hasFile('document')) {
     //             $document = $request->file('document')
-    //                 ->store('clients/documents', 'public');
+    //                 ->store('clients/documents', 'secure');
     //         }
 
     //         /* ========= CLIENT ========= */
@@ -135,6 +138,7 @@ class ClientController extends Controller
         $request->merge([
             'gstin' => strtoupper($request->gstin),
             'cin'   => strtoupper($request->cin),
+            'pan'   => $request->pan ? strtoupper(trim($request->pan)) : null,
         ]);
 
         $request->validate([
@@ -162,10 +166,23 @@ class ClientController extends Controller
                 'required',
                 'regex:/^[1-9][0-9]{5}$/'
             ],
+            'aadhaar' => ['nullable', new AadhaarRule('clients')],
 
             /* FILE */
             'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
-        ]);
+            /* COMMERCIAL (C&W OS customer master) */
+            'trade_name' => 'nullable|string|max:255',
+            'customer_type' => ['nullable', \Illuminate\Validation\Rule::in(Client::CUSTOMER_TYPES)],
+            'industry' => ['nullable', \Illuminate\Validation\Rule::in(Client::INDUSTRIES)],
+            'pan' => ['nullable', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            'gst_treatment' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::GST_TREATMENTS))],
+            'relationship_owner_id' => 'nullable|exists:users,id',
+            'credit_limit' => 'nullable|numeric|min:0|max:9999999999',
+            'payment_terms_days' => 'nullable|integer|min:0|max:365',
+            'tds_rate' => 'nullable|numeric|min:0|max:30',
+            'rating' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::RATINGS))],
+            'payment_behaviour' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::PAYMENT_BEHAVIOURS))],
+        ], ['pan.regex' => 'PAN must look like AAAAA9999A.']);
 
         DB::transaction(function () use ($request) {
 
@@ -174,6 +191,7 @@ class ClientController extends Controller
                 'name'     => $request->name,
                 'email'    => $request->email,
                 'password' => Hash::make('client@123'),
+                'must_change_password' => true, // starting password - user must pick their own on first sign-in
                 'role'     => 'client',
                 'status'   => $request->status,
             ]);
@@ -182,7 +200,7 @@ class ClientController extends Controller
             $document = null;
             if ($request->hasFile('document')) {
                 $document = $request->file('document')
-                    ->store('clients/documents', 'public');
+                    ->store('clients/documents', 'secure');
             }
 
             /* ========= CLIENT ========= */
@@ -195,13 +213,14 @@ class ClientController extends Controller
                 'client_state' => $request->client_state,
                 'gstin'        => $request->gstin,
                 'cin'          => $request->cin,
+                'aadhaar'      => $request->aadhaar,
                 'social_media' => $request->social_media,
                 'preferred_communication' => $request->preferred_communication,
                 'budget_range' => $request->budget_range,
                 'notes'        => $request->notes,
                 'document'     => $document,
                 'status'       => $request->status,
-            ]);
+            ] + $this->commercial($request));
 
             $client->update([
                 'client_id' => 'CLINT' . str_pad($client->id, 5, '0', STR_PAD_LEFT),
@@ -265,11 +284,11 @@ class ClientController extends Controller
     //         if ($request->hasFile('document')) {
 
     //             if ($profile->document) {
-    //                 Storage::disk('public')->delete($profile->document);
+    //                 Storage::disk('secure')->delete($profile->document);
     //             }
 
     //             $profile->document = $request->file('document')
-    //                 ->store('clients/documents', 'public');
+    //                 ->store('clients/documents', 'secure');
     //         }
 
     //         $profile->update([
@@ -298,6 +317,7 @@ class ClientController extends Controller
     $request->merge([
         'gstin' => strtoupper($request->gstin),
         'cin'   => strtoupper($request->cin),
+        'pan'   => $request->pan ? strtoupper(trim($request->pan)) : null,
     ]);
 
     $request->validate([
@@ -326,10 +346,25 @@ class ClientController extends Controller
             'required',
             'regex:/^[1-9][0-9]{5}$/'
         ],
+        // Blank = keep the number on file; tick "remove_aadhaar" to clear it.
+        'aadhaar'        => ['nullable', new AadhaarRule('clients', $client->client->id)],
+        'remove_aadhaar' => 'nullable|boolean',
 
         /* FILE */
         'document' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
-    ]);
+            /* COMMERCIAL (C&W OS customer master) */
+            'trade_name' => 'nullable|string|max:255',
+            'customer_type' => ['nullable', \Illuminate\Validation\Rule::in(Client::CUSTOMER_TYPES)],
+            'industry' => ['nullable', \Illuminate\Validation\Rule::in(Client::INDUSTRIES)],
+            'pan' => ['nullable', 'regex:/^[A-Z]{5}[0-9]{4}[A-Z]$/'],
+            'gst_treatment' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::GST_TREATMENTS))],
+            'relationship_owner_id' => 'nullable|exists:users,id',
+            'credit_limit' => 'nullable|numeric|min:0|max:9999999999',
+            'payment_terms_days' => 'nullable|integer|min:0|max:365',
+            'tds_rate' => 'nullable|numeric|min:0|max:30',
+            'rating' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::RATINGS))],
+            'payment_behaviour' => ['nullable', \Illuminate\Validation\Rule::in(array_keys(Client::PAYMENT_BEHAVIOURS))],
+    ], ['pan.regex' => 'PAN must look like AAAAA9999A.']);
 
     DB::transaction(function () use ($request, $client) {
 
@@ -345,11 +380,11 @@ class ClientController extends Controller
         if ($request->hasFile('document')) {
 
             if ($profile->document) {
-                Storage::disk('public')->delete($profile->document);
+                Storage::disk('secure')->delete($profile->document);
             }
 
             $profile->document = $request->file('document')
-                ->store('clients/documents', 'public');
+                ->store('clients/documents', 'secure');
         }
 
         $profile->update([
@@ -365,7 +400,13 @@ class ClientController extends Controller
             'budget_range' => $request->budget_range,
             'notes'        => $request->notes,
             'status'       => $request->status,
-        ]);
+        ] + $this->commercial($request));
+
+        if ($request->boolean('remove_aadhaar')) {
+            $profile->update(['aadhaar' => null]);
+        } elseif ($request->filled('aadhaar')) {
+            $profile->update(['aadhaar' => $request->aadhaar]);
+        }
     });
 
     return redirect()
@@ -448,7 +489,7 @@ class ClientController extends Controller
         DB::transaction(function () use ($user) {
 
             if ($user->client?->document) {
-                Storage::disk('public')->delete($user->client->document);
+                Storage::disk('secure')->delete($user->client->document);
             }
 
             $user->client()?->forceDelete();
@@ -456,5 +497,12 @@ class ClientController extends Controller
         });
 
         return back()->with('success', 'Client permanently deleted');
+    }
+
+    /** Customer master commercial fields from the form. */
+    private function commercial(Request $request): array
+    {
+        return $request->only(['trade_name', 'customer_type', 'industry', 'pan', 'gst_treatment', 'relationship_owner_id', 'credit_limit',
+            'payment_terms_days', 'tds_rate', 'rating', 'payment_behaviour']) + ['tds_applicable' => $request->boolean('tds_applicable')];
     }
 }

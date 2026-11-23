@@ -53,7 +53,7 @@ class InventoryVendorCategoryController extends Controller
             $request->only('name', 'status')
         );
 
-        return back()->with('success', 'Inventory vendor category created');
+        return back()->with('success', 'Supplier category created');
     }
 
     public function edit(InventoryVendorCategory $inventoryVendorCategory)
@@ -77,7 +77,7 @@ class InventoryVendorCategoryController extends Controller
 
         return redirect()
             ->route('admin.inventory-vendor-category.index')
-            ->with('success', 'Inventory vendor category updated');
+            ->with('success', 'Supplier category updated');
     }
 
     public function toggleStatus($id)

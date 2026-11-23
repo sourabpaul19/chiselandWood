@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Rules\Aadhaar as AadhaarRule;
+
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +36,7 @@ class VendorController extends Controller
             });
         }
 
-        // Vendor category filter
+        // Contractor category filter
         if ($request->filled('vendor_category_id')) {
             $query->whereHas('vendor', function ($q) use ($request) {
                 $q->where('vendor_category_id',$request->vendor_category_id);
@@ -45,6 +47,7 @@ class VendorController extends Controller
 
         return view('admin.vendors.index',[
             'vendors' => $vendors,
+            'fromLeads' => \App\Models\Lead::sourceMap('vendor'),
             'categories' => VendorCategory::where('status','active')->get(),
         ]);
     }
@@ -93,6 +96,7 @@ class VendorController extends Controller
                 'required',
                 'regex:/^[1-9][0-9]{5}$/'
             ],
+            'aadhaar' => ['nullable', new AadhaarRule('vendors')],
         ]);
 
         DB::transaction(function () use ($request) {
@@ -104,6 +108,7 @@ class VendorController extends Controller
                 'name'     => $request->name,
                 'email'    => $request->email,
                 'password' => Hash::make('vendor@123'),
+                'must_change_password' => true, // starting password - user must pick their own on first sign-in
                 'role'     => 'vendor',
                 'status'   => $request->status,
             ]);
@@ -114,7 +119,7 @@ class VendorController extends Controller
             $doc = null;
             if ($request->hasFile('document')) {
                 $doc = $request->file('document')
-                    ->store('vendor/documents','public');
+                    ->store('vendor/documents','secure');
             }
 
             /* ======================
@@ -130,18 +135,14 @@ class VendorController extends Controller
                 'vendor_state' => $request->vendor_state,
                 'gstin'        => $request->gstin,
                 'cin'          => $request->cin,
+                'aadhaar'      => $request->aadhaar,
                 'vendor_category_id' => $request->vendor_category_id,
                 'notes'              => $request->notes,
                 'document'           => $doc,
                 'status'             => $request->status,
             ]);
 
-            /* ======================
-               GENERATE VENDOR ID
-            ====================== */
-            $vendor->update([
-                'vendor_id' => 'VND'.str_pad($vendor->id,5,'0',STR_PAD_LEFT)
-            ]);
+            // Contractor code (CNT00001...) is assigned by the Vendor model.
 
             /* ======================
                ATTACH PROJECTS
@@ -155,7 +156,7 @@ class VendorController extends Controller
 
         return redirect()
             ->route('admin.vendors.index')
-            ->with('success','Vendor added successfully');
+            ->with('success','Contractor added successfully');
     }
 
     /* =====================================================
@@ -176,7 +177,7 @@ class VendorController extends Controller
     {
         abort_if($user->role !== 'vendor', 404);
 
-        // Load vendor + linked projects
+        // Load contractor + linked projects
         $user->load('vendor.projects');
 
         $categories = VendorCategory::where('status', 'active')->get();
@@ -238,6 +239,9 @@ class VendorController extends Controller
             'required',
             'regex:/^[1-9][0-9]{5}$/'
         ],
+        // Blank = keep the number on file; tick "remove_aadhaar" to clear it.
+        'aadhaar'        => ['nullable', new AadhaarRule('vendors', $vendor->id)],
+        'remove_aadhaar' => 'nullable|boolean',
     ]);
 
     DB::transaction(function () use ($request, $user, $vendor) {
@@ -257,11 +261,11 @@ class VendorController extends Controller
 
             // delete old document
             if ($vendor->document) {
-                Storage::disk('public')->delete($vendor->document);
+                Storage::disk('secure')->delete($vendor->document);
             }
 
             $vendor->document = $request->file('document')
-                ->store('vendors/documents', 'public');
+                ->store('vendors/documents', 'secure');
         }
 
         /* ==========================
@@ -281,6 +285,12 @@ class VendorController extends Controller
                 'address'            => $request->address,
         ]);
 
+        if ($request->boolean('remove_aadhaar')) {
+            $vendor->update(['aadhaar' => null]);
+        } elseif ($request->filled('aadhaar')) {
+            $vendor->update(['aadhaar' => $request->aadhaar]);
+        }
+
         /* ==========================
            SYNC PROJECTS
         ========================== */
@@ -289,7 +299,7 @@ class VendorController extends Controller
 
     return redirect()
         ->route('admin.vendors.index')
-        ->with('success', 'Vendor updated successfully');
+        ->with('success', 'Contractor updated successfully');
 }
 
 
@@ -322,7 +332,7 @@ class VendorController extends Controller
 
         return redirect()
             ->route('admin.vendors.index')
-            ->with('success','Vendor moved to trash');
+            ->with('success','Contractor moved to trash');
     }
 
     /* =====================================================
@@ -365,7 +375,7 @@ class VendorController extends Controller
             $user->vendor()?->restore();
         });
 
-        return back()->with('success','Vendor restored successfully');
+        return back()->with('success','Contractor restored successfully');
     }
 
     /* =====================================================
@@ -381,13 +391,13 @@ class VendorController extends Controller
         DB::transaction(function () use ($user) {
 
             if ($user->vendor?->document) {
-                Storage::disk('public')->delete($user->vendor->document);
+                Storage::disk('secure')->delete($user->vendor->document);
             }
 
             $user->vendor()?->forceDelete();
             $user->forceDelete();
         });
 
-        return back()->with('success','Vendor permanently deleted');
+        return back()->with('success','Contractor permanently deleted');
     }
 }

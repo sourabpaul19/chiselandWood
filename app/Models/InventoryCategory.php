@@ -9,7 +9,7 @@ class InventoryCategory extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['name','slug','parent_id','status'];
+    protected $fillable = ['name','slug','parent_id','status','allowed_wastage_pct'];
 
     // public function children()
     // {

@@ -11,12 +11,12 @@ use Illuminate\Support\Facades\Storage;
 class DocumentController extends Controller
 {
     public function index() {
-        $documents = Document::where('client_id', auth()->id())->get();
+        $documents = Document::with('project')->where('user_id', auth()->id())->latest()->get();
         return view('client.documents.index', compact('documents'));
     }
 
     public function show($id) {
-        $document = Document::where('id',$id)->where('client_id', auth()->id())->firstOrFail();
+        $document = Document::where('id',$id)->where('user_id', auth()->id())->firstOrFail();
         return view('client.documents.show', compact('document'));
     }
 
@@ -40,17 +40,17 @@ class DocumentController extends Controller
     public function sign(Request $request, $id)
 {
     $document = Document::where('id', $id)
-        ->where('client_id', auth()->id())
+        ->where('user_id', auth()->id())
         ->firstOrFail();
 
     $request->validate([
         'signature_image' => 'required|string'
     ]);
 
-    $pdfPath = storage_path('app/public/'.$document->file_path);
+    $pdfPath = storage_path('app/private/secure/'.$document->file_path);
 
     // Make sure signed_documents folder exists
-    $signedDir = storage_path('app/public/signed_documents');
+    $signedDir = storage_path('app/private/secure/signed_documents');
     if (!file_exists($signedDir)) {
         mkdir($signedDir, 0755, true); // recursive create
     }
@@ -64,7 +64,7 @@ class DocumentController extends Controller
 
     // Merge signature into PDF
     $signedPath = 'signed_documents/'.$document->id.'_signed.pdf';
-    $signedFullPath = storage_path('app/public/'.$signedPath);
+    $signedFullPath = storage_path('app/private/secure/'.$signedPath);
 
     $pdf = new \setasign\Fpdi\Fpdi();
     $pageCount = $pdf->setSourceFile($pdfPath);

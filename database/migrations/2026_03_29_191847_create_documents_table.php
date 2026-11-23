@@ -10,7 +10,7 @@ return new class extends Migration {
         Schema::create('documents', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('project_id');
-            $table->unsignedBigInteger('client_id'); // user_id of client
+            //$table->unsignedBigInteger('user_id'); // user_id of client
             $table->string('title');
             $table->string('file_path'); // path to uploaded document
             $table->boolean('is_signed')->default(false);
@@ -18,7 +18,7 @@ return new class extends Migration {
             $table->timestamps();
 
             $table->foreign('project_id')->references('id')->on('projects')->onDelete('cascade');
-            $table->foreign('client_id')->references('id')->on('users')->onDelete('cascade');
+            //$table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });
     }
 

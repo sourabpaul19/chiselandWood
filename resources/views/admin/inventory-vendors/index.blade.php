@@ -4,15 +4,15 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Inventory Vendor Management</h4>
+        <h4>Supplier Management</h4>
         <div class="action_area">
-            <a href="{{ route('admin.inventory-vendors.create') }}" class="btn ms-auto">Add New Inventory Vendor</a>
+            <a href="{{ route('admin.inventory-vendors.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Supplier</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Inventory Vendors</li>
+            <li class="breadcrumb-item active" aria-current="page">Suppliers</li>
         </ol>
     </nav>
 </div>
@@ -40,7 +40,7 @@
         @if(request('status'))
             <input type="hidden" name="status" value="{{ request('status') }}">
         @endif
-        <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Vendor..">
+        <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Supplier..">
         <button type="submit" class="btn">Search</button>
         @if(request('search'))
             <a href="{{ route('admin.inventory-vendors.index') }}" class="btn">Clear</a>
@@ -61,7 +61,7 @@
         </select>
 
         <select name="vendor_category_id" class="select" onchange="this.form.submit()">
-            <option value="">All Inventory Vendor Categories</option>
+            <option value="">All Supplier Categories</option>
             @foreach($categories as $d)
                 <option value="{{ $d->id }}" @selected(request('vendor_category_id')==$d->id)>
                     {{ $d->name }}
@@ -76,9 +76,9 @@
 <table class="data_table">
     <thead>
         <tr>
-            <th>Inventory Vendor ID</th>
+            <th>Supplier ID</th>
             <th>Name</th>
-            <th>Inventory Vendor Category</th>
+            <th>Supplier Category</th>
             <th>Phone</th>
         </tr>
     </thead>
@@ -133,4 +133,5 @@
         @endforeach
     </tbody>
 </table>
+    <div class="pagination_wrap">{{ $vendors->withQueryString()->links() }}</div>
 @endsection

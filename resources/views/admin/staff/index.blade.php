@@ -5,8 +5,9 @@
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Staff Management</h4>
+        <p class="text-muted mb-0" style="font-size:13px;flex-basis:100%;order:3">Everyone who works here. <b>Staff portal</b> people (site, design, sales staff) are added with <i>Add New Staff</i>; managers who use the back office get their login under Users &amp; roles and their employee record (pay, leave, documents) in HR.</p>
         <div class="action_area">
-            <a href="{{ route('admin.staff.create') }}" class="btn ms-auto">Add New Staff</a>
+            <a href="{{ route('admin.staff.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Staff</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -91,6 +92,7 @@
             <th>Email</th>
             <th>Department</th>
             <th>Employee Type</th>
+            <th>Signs in to</th>
         </tr>
     </thead>
     <tbody>
@@ -98,8 +100,15 @@
         <tr>
             <td>{{ $staff->staff?->staff_id ?? '-' }}</td>
             <td>
-                <p><strong>{{ $staff->name }}</strong></p>
+                <p><strong>{{ $staff->name }}</strong>{!! $staff->staff?->designation ? ' <span class="text-muted" style="font-size:12px">· ' . e($staff->staff->designation) . '</span>' : '' !!}</p>
                 <div class="row_action">
+                @if($staff->role !== 'staff')
+                    {{-- Back-office employee: the employee record lives in HR; the login (role, access) is managed under Users & roles. --}}
+                    <span><a href="{{ route('admin.hr.employee', $staff->staff->id) }}">Employee record</a></span>
+                    @if(auth()->user()->hasPermission('users.view'))<span>|</span>
+                    <span><a href="{{ route('admin.users.index', ['q' => $staff->email]) }}">Login &amp; access</a></span>@endif
+                </div>
+                @else
                     <span><a href="{{ route('admin.staff.show', $staff->id) }}">View</a></span>
                     <span>|</span>
                     <span><a href="{{ route('admin.staff.edit', $staff->id) }}">Edit</a></span>
@@ -135,14 +144,23 @@
                                                 </form>
                                             </span>
                                         </div>
+                @endif
                                         <button class="toggle_table"><img src="{{ asset('images/chevron-down.svg') }}" alt="Toggle"></button>
             </td>
             <td>{{ $staff->email }}</td>
             <td>{{ $staff->staff?->department->name ?? '-' }}</td>
             <td>{{ $staff->staff?->employeetype->name ?? '-' }}</td>
+            <td>
+                @if($staff->role === 'staff')
+                    <span class="os-pill is-info">Staff portal</span>
+                @else
+                    <span class="os-pill is-brand" title="Back-office login">Back office · {{ $staff->accessRole?->name ?? 'no role yet' }}</span>
+                @endif
+                @if($staff->status !== 'active')<span class="os-pill is-muted">login off</span>@endif
+            </td>
         </tr>
         @empty
-        <tr><td colspan="6" class="text-center">No staff found</td></tr>
+        <tr><td colspan="6" class="text-center">No employees found</td></tr>
         @endforelse
     </tbody>
 </table>

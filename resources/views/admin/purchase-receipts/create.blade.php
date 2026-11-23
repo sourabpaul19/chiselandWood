@@ -48,6 +48,20 @@
                     </select>
                 </div>
             </div>
+            <div class="col-md-3">
+                <div class="form_group">
+                    <label class="form-label">Receive into</label><br/>
+                    <select name="warehouse_id" class="textbox w-100">
+                        @foreach($warehouses as $w)<option value="{{ $w->id }}">{{ $w->code }} · {{ $w->name }}</option>@endforeach
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="form_group">
+                    <label class="form-label">Delivery challan no.</label><br/>
+                    <input name="challan_no" class="textbox w-100" maxlength="60">
+                </div>
+            </div>
         </div>
 
     
@@ -65,7 +79,8 @@
                             <th>Pending</th>
                             <th>Purchase Price</th>
                             <th>Selling Price</th>
-                            <th width="120">Receive Qty</th>
+                            <th width="120">Accepted Qty</th>
+                            <th width="110">Rejected Qty</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -167,6 +182,9 @@ document.addEventListener('DOMContentLoaded', function () {
                             min="0"
                             max="${pending}"
                             step="0.01">
+                    </td>
+                    <td>
+                        <input type="number" name="items[${rowIndex}][rejected_qty]" class="textbox w-100" min="0" step="0.01" placeholder="0">
                     </td>
                 </tr>
             `;

@@ -5,7 +5,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>All Clients</h4>
         <div class="action_area">
-            <a href="{{ route('admin.clients.create') }}" class="btn ms-auto">Add New Client</a>
+            <a href="{{ route('admin.clients.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Client</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -80,7 +80,11 @@
         <tr>
             <td class="column_primary">{{ $client->client?->client_id ?? '-' }}</td>
             <td class="column_primary">
-                <p><strong>{{ $client->name }}</strong></p>
+                <p><strong>{{ $client->name }}</strong>
+                        @if(isset($fromLeads[$client->id]))
+                            <a href="{{ route('leads.show', $fromLeads[$client->id]->id) }}" class="badge bg-success" style="margin-left:4px;text-decoration:none" title="Converted from lead {{ $fromLeads[$client->id]->lead_id }}{{ $fromLeads[$client->id]->converted_at ? ' on ' . \Carbon\Carbon::parse($fromLeads[$client->id]->converted_at)->format('d M Y') : '' }}"><i class="fa-solid fa-trophy" style="font-size:9px"></i> From {{ $fromLeads[$client->id]->lead_id }}</a>
+                        @endif
+                    </p>
                 <div class="row_action">
                     <span><a href="{{ route('admin.clients.show', $client->id) }}">View</a></span>
                     <span>|</span>
@@ -159,5 +163,6 @@
         </tr>
     </tfoot>
 </table>
+    <div class="pagination_wrap">{{ $clients->withQueryString()->links() }}</div>
 
 @endsection

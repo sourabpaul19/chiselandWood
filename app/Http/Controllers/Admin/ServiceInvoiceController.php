@@ -54,10 +54,7 @@ class ServiceInvoiceController extends Controller
 
             $client = Client::findOrFail($request->client_id);
 
-            $companyState = setting('company_state');
-            $clientState  = strtolower($client->client_state);
-
-            $gstType = ($clientState === strtolower($companyState)) ? 'cgst_sgst' : 'igst';
+            $gstType = gst_type_for($client->client_state);
 
             $invoice = ServiceInvoice::create([
                 'invoice_no'     => 'DRAFT-' . now()->format('YmdHis'),
@@ -204,10 +201,7 @@ class ServiceInvoiceController extends Controller
 
             $client = Client::findOrFail($request->client_id);
 
-            $companyState = setting('company_state');
-            $clientState  = strtolower($client->client_state);
-
-            $gstType = ($clientState === strtolower($companyState)) ? 'cgst_sgst' : 'igst';
+            $gstType = gst_type_for($client->client_state);
 
             $subtotal = $totalCgst = $totalSgst = $totalIgst = 0;
 
@@ -301,7 +295,7 @@ class ServiceInvoiceController extends Controller
             compact('serviceInvoice')
         );
 
-        return $pdf->download('Service-Invoice-'.$serviceInvoice->invoice_no.'.pdf');
+        return $pdf->download('Service-Invoice-'.file_safe($serviceInvoice->invoice_no).'.pdf');
     }
 
     /* ======================
@@ -342,7 +336,7 @@ class ServiceInvoiceController extends Controller
         }
 
         $serviceInvoice->update([
-            'invoice_no'     => 'INV-' . now()->format('YmdHis'),
+            'invoice_no'     => next_invoice_no('SRV'),   // consecutive FY series, max 16 characters (GST)
             'is_final'       => 1,
             'payment_status' => 'unpaid',
             'finalized_at'   => now(),

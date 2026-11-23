@@ -37,7 +37,7 @@
                 </div>
 
                 <div class="col-md-4 mt-3">
-                    <strong>Vendor:</strong><br>
+                    <strong>Supplier:</strong><br>
                     {{ $receipt->vendor->user->name ?? '-' }}
                 </div>
 

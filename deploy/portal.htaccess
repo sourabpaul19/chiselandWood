@@ -1,0 +1,27 @@
+# STOP-GAP - upload as:  public_html/portal/.htaccess
+# (the folder that holds app/, bootstrap/, public/, storage/, vendor/ ...)
+#
+# 1. Blocks direct downloads of everything outside public/: .env, storage/logs/laravel.log, vendor/, database/, composer.json, artisan ...
+#    (right now these are publicly readable).
+# 2. Sends visitors from /portal/... to /portal/public/... where the app's front door (index.php) is,
+#    instead of "403 Forbidden" (which is what shows the parking spinner page).
+# With this in place set APP_URL=https://chiselandwood.in/portal/public in the server .env.
+# The proper fix is a subdomain whose web root is the public/ folder - see deploy/DEPLOY.md.
+
+Options -Indexes
+
+# never serve dot-files (.env, .git ...) or project files
+<FilesMatch "^\.|\.(env|log|sql|md|lock|xml|yml|yaml|json|sh|bak)$|^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js)$">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # internal folders: "not found", even if someone types the exact path
+    RewriteRule ^(app|bootstrap|config|database|resources|routes|storage|tests|vendor|node_modules|deploy|lang)(/|$) - [R=404,L]
+
+    # everything else -> the public/ front door (a real redirect, so Laravel sees its own address correctly)
+    RewriteCond %{REQUEST_URI} !^/portal/public(/|$)
+    RewriteRule ^(.*)$ /portal/public/$1 [R=302,L]
+</IfModule>

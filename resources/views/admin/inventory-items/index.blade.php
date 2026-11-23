@@ -6,7 +6,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Inventory Item Management</h4>
         <div class="action_area">
-            <a href="{{ route('admin.inventory-items.create') }}" class="btn ms-auto">Add New Item</a>
+            <a href="{{ route('admin.inventory-items.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Item</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -109,7 +109,7 @@
             <th>Category</th>
             <th>Sub Category</th>
             <th>Brand</th>
-            <th>Vendor</th>
+            <th>Supplier</th>
             <th>Unit</th>
             <th>Stocks</th>
             <th>Purchase</th>

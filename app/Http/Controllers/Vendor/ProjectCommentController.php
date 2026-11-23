@@ -3,31 +3,28 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\ProjectComment;
 use App\Models\Project;
-use App\Models\Vendor;
+use App\Models\ProjectComment;
 use App\Models\ProjectCommentImage;
+use App\Support\Portal;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * Project discussion for vendors. A vendor can only see and post on projects they are
+ * assigned to, and can only edit or delete their own messages and photos.
+ */
 class ProjectCommentController extends Controller
 {
     public function index($projectId)
     {
-        $userId = Auth::id();
+        Portal::authorizeProject((int) $projectId);
 
-        $vendor = Vendor::where('user_id', $userId)->firstOrFail();
-
-        $project = Project::where('id', $projectId)
-            ->whereHas('vendors', function ($q) use ($vendor) {
-                $q->where('vendors.id', $vendor->id);
-            })
-            ->firstOrFail();
-
+        $project = Project::with(['projectStatus', 'client.user', 'staffs.user'])->findOrFail($projectId);
         $comments = ProjectComment::where('project_id', $projectId)
-            ->with(['replies', 'images'])
             ->whereNull('parent_id')
+            ->with(['user', 'images', 'replies.user', 'replies.images'])
             ->latest()
             ->get();
 
@@ -37,92 +34,85 @@ class ProjectCommentController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'project_id' => 'required',
-            'comment' => 'required',
-            'images.*' => 'image|mimes:jpg,jpeg,png|max:2048'
+            'project_id' => 'required|integer',
+            'comment'    => 'required|string|max:5000',
+            'parent_id'  => 'nullable|integer',
+            'images.*'   => 'image|mimes:jpg,jpeg,png|max:2048',
         ]);
+
+        Portal::authorizeProject((int) $request->project_id);
+
+        if ($request->filled('parent_id')) {
+            abort_unless(ProjectComment::where('id', $request->parent_id)->where('project_id', $request->project_id)->exists(), 422);
+        }
 
         $comment = ProjectComment::create([
             'project_id' => $request->project_id,
-            'user_id' => Auth::id(),
-            'user_type' => 'vendor',
-            'comment' => $request->comment,
-            'parent_id' => $request->parent_id ?? null
+            'user_id'    => Auth::id(),
+            'user_type'  => 'vendor',
+            'comment'    => $request->comment,
+            'parent_id'  => $request->parent_id,
         ]);
 
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $image) {
-                $path = $image->store('comment-images', 'public');
+        $this->storeImages($request, $comment);
 
-                ProjectCommentImage::create([
-                    'project_comment_id' => $comment->id,
-                    'image' => $path
-                ]);
-            }
-        }
-
-        return back()->with('success', 'Comment added');
+        return back()->with('success', 'Message posted.');
     }
 
     public function update(Request $request, $id)
     {
-        $comment = ProjectComment::with('images')->findOrFail($id);
-
-        // ✅ Only owner can edit
-        if ($comment->user_id != Auth::id()) {
-            abort(403);
-        }
+        $comment = $this->own($id);
 
         $request->validate([
-            'comment' => 'required',
-            'images.*' => 'image|mimes:jpg,jpeg,png|max:2048'
+            'comment'  => 'required|string|max:5000',
+            'images.*' => 'image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
-        $comment->update([
-            'comment' => $request->comment
-        ]);
+        $comment->update(['comment' => $request->comment]);
+        $this->storeImages($request, $comment);
 
-        // Add new images
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $image) {
-                $path = $image->store('comment-images', 'public');
-
-                ProjectCommentImage::create([
-                    'project_comment_id' => $comment->id,
-                    'image' => $path
-                ]);
-            }
-        }
-
-        return back()->with('success', 'Comment updated');
+        return back()->with('success', 'Message updated.');
     }
 
     public function destroy($id)
     {
-        $comment = ProjectComment::with('images')->findOrFail($id);
-
-        // ✅ Only owner can delete
-        if ($comment->user_id != Auth::id()) {
-            abort(403);
-        }
+        $comment = $this->own($id);
 
         foreach ($comment->images as $img) {
-            Storage::disk('public')->delete($img->image);
+            Storage::disk('secure')->delete($img->image);
         }
-
         $comment->delete();
 
-        return back()->with('success', 'Comment deleted');
+        return back()->with('success', 'Message deleted.');
     }
 
     public function deleteImage($id)
     {
         $image = ProjectCommentImage::findOrFail($id);
+        $this->own($image->project_comment_id);
 
-        Storage::disk('public')->delete($image->image);
-
+        Storage::disk('secure')->delete($image->image);
         $image->delete();
 
-        return back()->with('success', 'Image deleted');
+        return back()->with('success', 'Photo removed.');
+    }
+
+    private function own($id): ProjectComment
+    {
+        $comment = ProjectComment::with('images')->findOrFail($id);
+        abort_unless((int) $comment->user_id === (int) Auth::id(), 403, 'You can only change your own messages.');
+        Portal::authorizeProject((int) $comment->project_id);
+
+        return $comment;
+    }
+
+    private function storeImages(Request $request, ProjectComment $comment): void
+    {
+        foreach ((array) $request->file('images', []) as $image) {
+            ProjectCommentImage::create([
+                'project_comment_id' => $comment->id,
+                'image'              => $image->store('comment-images', 'secure'),
+            ]);
+        }
     }
 }

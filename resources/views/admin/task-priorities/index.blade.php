@@ -153,6 +153,7 @@
                 @endforeach
             </tbody>
         </table>
+    <div class="pagination_wrap">{{ $priorities->withQueryString()->links() }}</div>
     </div>
 </div>
 @endsection

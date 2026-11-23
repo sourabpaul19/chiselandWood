@@ -30,7 +30,7 @@
 
 <div class="postbox">
     <div class="postbox_header">
-        <h3>Create Invoice</h3>
+        <h3>Purchase order details</h3>
         <a href="javascript:void(0)" class="postbox_toggle">
             <img src="{{ asset('build/assets/images/chevron-down.svg') }}">
         </a>
@@ -39,15 +39,18 @@
         <div class="row mb-3">
             <div class="col-md-auto">
                 <div class="form_group">
-                    <label class="form-label">Vendor</label><br/>
+                    <label class="form-label">Supplier</label><br/>
                     <select name="vendor_id" id="vendor" class="select" required>
-                        <option value="">Select Vendor</option>
+                        <option value="">Select Supplier</option>
                         @foreach($vendors as $vendor)
                             <option value="{{ $vendor->id }}">{{ $vendor->user->name }}</option>
                         @endforeach
                     </select>
                 </div>
             </div>
+        </div>
+        <div class="row mb-3">
+            @include('partials.costing-fields', ['projects' => $projects, 'costCodes' => $costCodes, 'col' => 'col-md-4'])
         </div>
 
         <table class="data_table" id="itemsTable">
@@ -157,7 +160,7 @@ $('#vendor').change(function () {
 $('#addRow').click(function () {
 
     if (!vendorItems.length) {
-        alert('Select vendor first');
+        alert('Select supplier first');
         return;
     }
 

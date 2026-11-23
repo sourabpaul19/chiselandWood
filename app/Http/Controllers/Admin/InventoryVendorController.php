@@ -98,6 +98,7 @@ class InventoryVendorController extends Controller
                 'name'     => $request->name,
                 'email'    => $request->email,
                 'password' => Hash::make('vendor@123'),
+                'must_change_password' => true, // starting password - user must pick their own on first sign-in
                 'role'     => 'inventory_vendor',
                 'status'   => $request->status,
             ]);
@@ -106,7 +107,7 @@ class InventoryVendorController extends Controller
             $doc = null;
             if ($request->hasFile('document')) {
                 $doc = $request->file('document')
-                    ->store('inventory-vendors/documents','public');
+                    ->store('inventory-vendors/documents','secure');
             }
 
             /* INVENTORY VENDOR */
@@ -126,20 +127,35 @@ class InventoryVendorController extends Controller
                 'status'             => $request->status,
             ]);
 
-            /* GENERATE ID */
-            $vendor->update([
-                'vendor_id' => 'IVND'.str_pad($vendor->id,5,'0',STR_PAD_LEFT)
-            ]);
+            // Supplier code (SUP00001...) is assigned by the InventoryVendor model.
         });
 
         return redirect()
             ->route('admin.inventory-vendors.index')
-            ->with('success','Inventory vendor added successfully');
+            ->with('success','Supplier added successfully');
     }
 
     /* =====================================================
         EDIT
     ===================================================== */
+    public function show(User $user)
+    {
+        abort_if($user->role !== 'inventory_vendor', 404);
+
+        $user->load('inventoryVendor.category');
+        $vendor = $user->inventoryVendor;
+        abort_unless($vendor, 404);
+
+        // What this supplier provides and what we've bought from them.
+        $items = \App\Models\InventoryItem::with('unit')->where('vendor_id', $vendor->id)->orderBy('name')->get();
+        $orders = \App\Models\PurchaseOrder::where('vendor_id', $vendor->id)->latest('order_date')->get();
+        $received = (float) \Illuminate\Support\Facades\DB::table('goods_receipt_items as gi')
+            ->join('goods_receipts as g', 'g.id', '=', 'gi.goods_receipt_id')
+            ->where('g.vendor_id', $vendor->id)->sum('gi.total');
+
+        return view('admin.inventory-vendors.show', compact('user', 'vendor', 'items', 'orders', 'received'));
+    }
+
     public function edit(User $user)
     {
         abort_if($user->role !== 'inventory_vendor', 404);
@@ -205,11 +221,11 @@ class InventoryVendorController extends Controller
             if ($request->hasFile('document')) {
 
                 if ($vendor->document) {
-                    Storage::disk('public')->delete($vendor->document);
+                    Storage::disk('secure')->delete($vendor->document);
                 }
 
                 $vendor->document = $request->file('document')
-                    ->store('inventory-vendors/documents', 'public');
+                    ->store('inventory-vendors/documents', 'secure');
             }
 
             $vendor->update([
@@ -228,7 +244,7 @@ class InventoryVendorController extends Controller
 
         return redirect()
             ->route('admin.inventory-vendors.index')
-            ->with('success','Inventory vendor updated successfully');
+            ->with('success','Supplier updated successfully');
     }
 
     /* =====================================================
@@ -298,7 +314,7 @@ class InventoryVendorController extends Controller
         DB::transaction(function () use ($user) {
 
             if ($user->inventoryVendor?->document) {
-                Storage::disk('public')->delete($user->inventoryVendor->document);
+                Storage::disk('secure')->delete($user->inventoryVendor->document);
             }
 
             $user->inventoryVendor()?->forceDelete();

@@ -4,13 +4,13 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-          <h4>Add Inventory Vendor</h4>
+          <h4>Add Supplier</h4>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item"><a href="{{ route('admin.inventory-vendors.index') }}">Inventory Vendors</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Add Inventory Vendor</li>
+            <li class="breadcrumb-item"><a href="{{ route('admin.inventory-vendors.index') }}">Suppliers</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Add Supplier</li>
         </ol>
     </nav>
 </div>
@@ -42,7 +42,7 @@
                 <div class="row g-3">
                     <div class="col-md-4">
                         <div class="form_group">
-                        <label class="form-label">Inventory Vendor Name</label>
+                        <label class="form-label">Supplier Name</label>
                         <input type="text" name="name" class="textbox w-100"
                             value="{{ old('name',$vendor->name ?? '') }}" required>
                             </div>
@@ -93,7 +93,7 @@
 
                     <div class="col-md-4">
                         <div class="form_group">
-                        <label>Inventory Vendor Category</label>
+                        <label>Supplier Category</label>
                         <select name="vendor_category_id" class="textbox w-100">
                             @foreach($categories as $cat)
                                 <option value="{{ $cat->id }}"
@@ -185,11 +185,11 @@
                     {{-- Document Upload --}}
                     <div class="col-md-6">
                         <div class="form_group">
-                        <label class="form-label">Vendor Document</label>
+                        <label class="form-label">Supplier Document</label>
                         <input type="file" class="textbox w-100" name="document" accept=".pdf,.jpg,.png">
                         @if(isset($user->vendor->document))
                             <small>
-                                <a href="{{ asset('storage/'.$user->vendor->document) }}" target="_blank">
+                                <a href="{{ secure_file_url($user->vendor->document) }}" target="_blank">
                                     View Document
                                 </a>
                             </small>

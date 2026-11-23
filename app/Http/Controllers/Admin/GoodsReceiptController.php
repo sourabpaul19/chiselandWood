@@ -36,8 +36,9 @@ class GoodsReceiptController extends Controller
                 'items.inventoryItem'     // ✅ LOAD ITEMS
             ])
             ->get();
+        $warehouses = \App\Models\Warehouse::where('status', 'active')->orderByDesc('is_default')->orderBy('name')->get(['id', 'code', 'name', 'type']);
 
-        return view('admin.purchase-receipts.create', compact('orders'));
+        return view('admin.purchase-receipts.create', compact('orders', 'warehouses'));
     }
 
 
@@ -194,7 +195,10 @@ class GoodsReceiptController extends Controller
     {
         $request->validate([
             'purchase_order_id' => 'required|exists:purchase_orders,id',
-            'items' => 'required|array'
+            'warehouse_id' => 'nullable|exists:warehouses,id',
+            'challan_no' => 'nullable|string|max:60',
+            'items' => 'required|array',
+            'items.*.rejected_qty' => 'nullable|numeric|min:0',
         ]);
 
         DB::transaction(function () use ($request) {
@@ -206,6 +210,8 @@ class GoodsReceiptController extends Controller
                 'receipt_number'    => 'GR-' . now()->format('YmdHis'),
                 'purchase_order_id' => $po->id,
                 'vendor_id'         => $po->vendor_id,
+                'warehouse_id'      => $request->warehouse_id ?: ($po->warehouse_id ?: \App\Services\StockService::defaultWarehouseId()),
+                'challan_no'        => $request->challan_no,
                 'receipt_date'      => now(),
                 'created_by'        => auth()->id(),
             ]);
@@ -255,6 +261,7 @@ class GoodsReceiptController extends Controller
                     'purchase_order_item_id' => $poItem->id,
                     'inventory_item_id'      => $inventoryItem->id,
                     'received_quantity'      => $line['received_qty'],
+                    'rejected_quantity'      => (float) ($line['rejected_qty'] ?? 0),
                     'unit_cost'              => $newCost,
                     'selling_price'          => $newSellingPrice,
                     'total'                  => $line['received_qty'] * $newCost

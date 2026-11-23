@@ -43,19 +43,102 @@ use App\Http\Controllers\Vendor\VendorDashboardController;
 use App\Http\Controllers\Vendor\ProjectCommentController;
 use App\Http\Controllers\Admin\DocumentController as AdminDocumentController;
 use App\Http\Controllers\Client\DocumentController as ClientDocumentController;
+use App\Http\Controllers\Vendor\DocumentController as VendorDocumentController;
 use App\Http\Controllers\Admin\ProjectCommentController as AdminProjectCommentController;
 use App\Http\Controllers\Client\ProjectCommentController as ClientProjectCommentController;
 use App\Http\Controllers\Admin\ServiceInvoiceController;
 
+// Home address: the login page, or straight to your own portal if you are already signed in.
 Route::get('/', function () {
-    return view('welcome');
-});
+    return auth()->check() ? redirect()->route('dashboard') : redirect()->route('login');
+})->name('home');
 
+// Generic "home" for signed-in users (Laravel sends signed-in visitors of /login here): go to your own portal.
 Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+    $home = ['admin' => 'admin.dashboard', 'client' => 'client.dashboard', 'vendor' => 'vendor.dashboard', 'staff' => 'staff.dashboard', 'dealer' => 'partner.dashboard', 'architect' => 'partner.dashboard', 'contractor' => 'partner.dashboard'][auth()->user()->role] ?? null;
+
+    return $home ? redirect()->route($home) : redirect()->route('login');
+})->middleware(['auth'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+    // Private files (contracts, signed PDFs, KYC, project files, task attachments) - Phase 8; the controller checks who may open each one
+    Route::get('files/{path}', [\App\Http\Controllers\FileController::class, 'show'])->where('path', '.*')->name('files.show');
+    // My account: change password (every role)
+    Route::get('/account/password', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.password');
+    Route::put('/account/password', [\App\Http\Controllers\AccountController::class, 'updatePassword'])
+        ->middleware('throttle:6,1')->name('account.password.update');
+
+    // Site execution - back office and staff portal (permissions in App\Support\SiteAccess)
+    /* ================= C&W OS - Phase 7A after-sales: technicians (staff portal & back office) ================= */
+    Route::get('tech/service', [\App\Http\Controllers\ServicePortalController::class, 'mine'])->name('tech.mine');
+    Route::post('tech/service/{ticket}/visit', [\App\Http\Controllers\ServicePortalController::class, 'visit'])->name('tech.visit');
+    Route::get('tech/service-photos/{photo}', [\App\Http\Controllers\ServicePortalController::class, 'photo'])->name('tech.photo');
+    /* ================= C&W OS - Phase 6 people: self-service for every employee ================= */
+    Route::prefix('me')->name('me.')->controller(\App\Http\Controllers\SelfServiceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('leave', 'applyLeave')->name('leave');
+        Route::post('leave/{leave}/cancel', 'cancelLeave')->name('leave.cancel');
+        Route::post('team-leave/{leave}', 'decideLeave')->name('leave.decide');
+        Route::post('claims', 'claim')->middleware('throttle:20,1')->name('claim');
+        Route::post('advance', 'requestAdvance')->name('advance');
+        Route::get('payslips/{payslip}', 'payslip')->name('payslip');
+        Route::get('incentives/{award}', 'award')->name('award');
+    });
+    Route::prefix('site')->name('site.')->controller(\App\Http\Controllers\SiteController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('photo/{photo}', 'photo')->name('photo');
+        Route::get('{project}', 'hub')->name('hub');
+        Route::get('{project}/dpr', 'dprIndex')->name('dpr.index');
+        Route::get('{project}/dpr/edit', 'dprEdit')->name('dpr.edit');
+        Route::post('{project}/dpr', 'dprSave')->name('dpr.save');
+        Route::get('{project}/dpr/{report}', 'dprShow')->name('dpr.show');
+        Route::post('{project}/dpr/{report}/review', 'dprReview')->name('dpr.review');
+        Route::post('{project}/check-in', 'checkIn')->name('check-in');
+        Route::get('{project}/attendance', 'attendance')->name('attendance');
+        Route::post('{project}/attendance', 'markAttendance')->name('attendance.mark');
+        Route::get('{project}/schedule', 'schedule')->name('schedule');
+        Route::post('{project}/schedule', 'saveActivity')->name('schedule.store');
+        Route::post('{project}/schedule/generate', 'generateSchedule')->name('schedule.generate');
+        Route::put('{project}/schedule/{activity}', 'saveActivity')->name('schedule.update');
+        Route::delete('{project}/schedule/{activity}', 'deleteActivity')->name('schedule.delete');
+        Route::get('{project}/snags', 'snags')->name('snags');
+        Route::post('{project}/snags', 'storeSnag')->name('snags.store');
+        Route::post('{project}/snags/{snag}/advance', 'advanceSnag')->name('snags.advance');
+        Route::get('{project}/safety', 'safety')->name('safety');
+        Route::post('{project}/safety', 'storeSafety')->name('safety.store');
+        Route::post('{project}/safety/{record}/close', 'closeSafety')->name('safety.close');
+        Route::get('{project}/inspections', 'inspections')->name('inspections');
+        Route::post('{project}/inspections', 'storeInspection')->name('inspections.store');
+        Route::post('{project}/inspections/{inspection}/close', 'closeInspection')->name('inspections.close');
+    });
+
+    // Task workspace - one page for admin, staff, clients and vendors (permissions in App\Support\TaskAccess)
+    Route::prefix('tasks')->name('tasks.')->controller(\App\Http\Controllers\TaskWorkspaceController::class)->group(function () {
+        Route::get('{task}', 'show')->whereNumber('task')->name('show');
+        Route::post('{task}/comments', 'comment')->middleware('throttle:30,1')->name('comment');
+        Route::put('comments/{comment}', 'updateComment')->name('comment.update');
+        Route::delete('comments/{comment}', 'deleteComment')->name('comment.delete');
+        Route::post('{task}/work', 'updateWork')->name('work');
+        Route::post('{task}/visibility', 'updateVisibility')->name('visibility');
+        Route::post('{task}/checklist', 'addChecklist')->name('checklist.add');
+        Route::post('checklist/{item}/toggle', 'toggleChecklist')->name('checklist.toggle');
+        Route::delete('checklist/{item}', 'deleteChecklist')->name('checklist.delete');
+        Route::post('{task}/files', 'upload')->middleware('throttle:20,1')->name('files.upload');
+        Route::get('files/{attachment}', 'download')->name('files.download');
+        Route::delete('files/{attachment}', 'deleteFile')->name('files.delete');
+    });
+
+    // Lead workspace - admin, and staff for leads they own
+    Route::prefix('leads')->name('leads.')->controller(\App\Http\Controllers\LeadWorkspaceController::class)->group(function () {
+        Route::get('{lead}', 'show')->whereNumber('lead')->name('show');
+        Route::post('{lead}/activities', 'logActivity')->middleware('throttle:40,1')->name('activity');
+        Route::post('{lead}/stage', 'changeStage')->name('stage');
+        Route::post('{lead}/follow-up', 'followUp')->name('follow-up');
+        Route::post('{lead}/assign', 'assign')->name('assign');
+        Route::post('{lead}/convert', 'convert')->name('convert');
+        Route::delete('activities/{activity}', 'deleteActivity')->name('activity.delete');
+    });
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
@@ -72,9 +155,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/vendor/projects', [VendorDashboardController::class, 'projects'])
         ->name('vendor.projects');
 
-        Route::get('/vendor/invoices', [VendorDashboardController::class, 'invoices'])
-        ->name('vendor.invoices');
-
         Route::get('projects/{id}/comments', [ProjectCommentController::class, 'index'])
         ->name('vendor.project.comments');
 
@@ -84,11 +164,21 @@ Route::middleware('auth')->group(function () {
         Route::post('projects/comments/update/{id}', [ProjectCommentController::class, 'update'])
             ->name('vendor.project.comments.update');
 
-        Route::get('projects/comments/delete/{id}', [ProjectCommentController::class, 'destroy'])
+        // Deletes must be DELETE requests (with CSRF), never plain links.
+        Route::delete('projects/comments/delete/{id}', [ProjectCommentController::class, 'destroy'])
             ->name('vendor.project.comments.delete');
 
-        Route::get('projects/comments/image/delete/{id}', [ProjectCommentController::class, 'deleteImage'])
+        Route::delete('projects/comments/image/delete/{id}', [ProjectCommentController::class, 'deleteImage'])
             ->name('vendor.comment.image.delete');
+
+        Route::get('vendor/tasks', [\App\Http\Controllers\SharedTasksController::class, 'index'])->name('vendor.tasks');
+        Route::get('vendor/work-orders', [\App\Http\Controllers\Vendor\VendorWorkController::class, 'index'])->name('vendor.work-orders');
+        Route::get('vendor/work-orders/{workOrder}', [\App\Http\Controllers\Vendor\VendorWorkController::class, 'show'])->name('vendor.work-orders.show');
+        Route::post('vendor/work-orders/{workOrder}/claim', [\App\Http\Controllers\Vendor\VendorWorkController::class, 'claim'])->middleware('throttle:10,1')->name('vendor.work-orders.claim');
+
+        Route::get('vendor/documents', [VendorDocumentController::class,'index'])->name('vendor.documents.index');
+        Route::get('vendor/documents/{id}', [VendorDocumentController::class,'show'])->name('vendor.documents.show');
+        Route::post('vendor/documents/{id}/sign', [VendorDocumentController::class,'sign'])->name('vendor.documents.sign');
 
 
         // Route::get('vendor/invoice/{id}/receipts', [VendorDashboardController::class, 'showReceipts'])
@@ -117,9 +207,24 @@ Route::middleware('auth')->group(function () {
         Route::get('client/invoice/{invoice}/download', [ClientDashboardController::class, 'pdf'])
         ->name('client.invoice.pdf');
 
+        Route::get('client/service-invoice/{serviceInvoice}/download', [ClientDashboardController::class, 'servicePdf'])
+        ->name('client.service-invoice.pdf');
+
         Route::get('client/receipt/{payment}/download', [ClientDashboardController::class, 'downloadReceipt'])
         ->name('client.receipt.download');
 
+        Route::get('client/tasks', [\App\Http\Controllers\SharedTasksController::class, 'index'])->name('client.tasks');
+        Route::get('client/approvals', [\App\Http\Controllers\Client\ClientApprovalController::class, 'index'])->name('client.approvals');
+        Route::post('client/approvals/{material}', [\App\Http\Controllers\Client\ClientApprovalController::class, 'decide'])->name('client.approvals.decide');
+        Route::get('client/drawings/{drawing}', [\App\Http\Controllers\Client\ClientApprovalController::class, 'drawing'])->name('client.drawings.download');
+        Route::get('client/samples/{photo}', [\App\Http\Controllers\Client\ClientApprovalController::class, 'sample'])->name('client.samples.photo');
+
+        Route::get('client/ra-bills', [\App\Http\Controllers\Client\ClientRaBillController::class, 'index'])->name('client.ra-bills');
+        Route::get('client/ra-bills/{bill}', [\App\Http\Controllers\Client\ClientRaBillController::class, 'show'])->name('client.ra-bills.show');
+        Route::post('client/ra-bills/{bill}', [\App\Http\Controllers\Client\ClientRaBillController::class, 'decide'])->middleware('throttle:10,1')->name('client.ra-bills.decide');
+        Route::get('client/service', [\App\Http\Controllers\ServicePortalController::class, 'client'])->name('client.service');
+        Route::post('client/service', [\App\Http\Controllers\ServicePortalController::class, 'raise'])->middleware('throttle:10,1')->name('client.service.raise');
+        Route::post('client/service/{ticket}/feedback', [\App\Http\Controllers\ServicePortalController::class, 'feedback'])->name('client.service.feedback');
         Route::get('client/documents', [ClientDocumentController::class,'index'])->name('client.documents.index');
         Route::get('client/documents/{id}', [ClientDocumentController::class,'show'])->name('client.documents.show');
         Route::post('client/documents/{id}/sign', [ClientDocumentController::class,'sign'])->name('client.documents.sign');
@@ -133,11 +238,40 @@ Route::middleware('auth')->group(function () {
         Route::post('client/projects/comments/{id}/update', [ClientProjectCommentController::class, 'update'])
             ->name('client.projects.comments.update');
 
-        Route::get('client/projects/comments/{id}/delete', [ClientProjectCommentController::class, 'destroy'])
+        Route::delete('client/projects/comments/{id}/delete', [ClientProjectCommentController::class, 'destroy'])
             ->name('client.projects.comments.delete');
 
-        Route::get('client/projects/comments/image/delete/{id}', [ClientProjectCommentController::class, 'deleteImage'])
+        Route::delete('client/projects/comments/image/delete/{id}', [ClientProjectCommentController::class, 'deleteImage'])
             ->name('client.projects.comments.image.delete');
+    });
+
+    // ---------------- Dealer / architect / contractor portal ----------------
+    Route::middleware('role:dealer,architect,contractor')->prefix('partner')->name('partner.')->controller(\App\Http\Controllers\PartnerPortalController::class)->group(function () {
+        Route::get('dashboard', 'dashboard')->name('dashboard');
+        Route::get('catalogue', 'catalogue')->name('catalogue');
+        Route::get('catalogue/{item}/spec', 'spec')->name('spec');
+        Route::post('list', 'save')->middleware('throttle:60,1')->name('save');
+        Route::get('list', 'list')->name('list');
+        Route::post('list/update', 'updateList')->name('list.update');
+        Route::post('orders', 'placeOrder')->middleware('throttle:10,1')->name('orders.place');
+        Route::get('orders', 'orders')->name('orders');
+        Route::get('orders/{order}/invoice', 'invoice')->name('invoice');
+        Route::get('requests', 'requests')->name('requests');
+        Route::post('requests', 'storeRequest')->middleware('throttle:10,1')->name('requests.store');
+    });
+
+    // ---------------- Staff portal ----------------
+    Route::middleware('role:staff')->prefix('staff')->name('staff.')->controller(\App\Http\Controllers\Staff\StaffPortalController::class)->group(function () {
+        Route::get('dashboard', 'dashboard')->name('dashboard');
+        Route::get('tasks', 'tasks')->name('tasks');
+        Route::post('tasks/{task}/status', 'updateTaskStatus')->name('tasks.status');
+        Route::get('projects', 'projects')->name('projects');
+        Route::get('projects/{project}', 'thread')->name('project');
+        Route::get('leads', 'leads')->name('leads');
+        Route::post('comments', 'storeComment')->name('comments.store');
+        Route::post('comments/{id}', 'updateComment')->name('comments.update');
+        Route::delete('comments/{id}', 'deleteComment')->name('comments.delete');
+        Route::delete('comments/images/{id}', 'deleteImage')->name('comments.image.delete');
     });
 
 });
@@ -162,10 +296,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('projects/comments/{id}/update', [AdminProjectCommentController::class, 'update'])
         ->name('projects.comments.update');
 
-    Route::get('projects/comments/{id}/delete', [AdminProjectCommentController::class, 'destroy'])
+    Route::post('projects/comments/{id}/delete', [AdminProjectCommentController::class, 'destroy'])
             ->name('projects.comments.delete');
     
-    Route::get('projects/comments/image/delete/{id}', [AdminProjectCommentController::class, 'deleteImage'])
+    Route::post('projects/comments/image/delete/{id}', [AdminProjectCommentController::class, 'deleteImage'])
             ->name('projects.comments.image.delete');
 
     Route::resource('service-invoices', ServiceInvoiceController::class);
@@ -212,20 +346,20 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     /* ======================
     DEPARTMENTS
     ====================== */
-    Route::resource('departments', DepartmentController::class)->except(['show']);
+    Route::resource('departments', DepartmentController::class)->except(['show', 'create']);
     Route::get('departments/trash', [DepartmentController::class,'trash'])->name('departments.trash');
-    Route::get('departments/{id}/restore', [DepartmentController::class,'restore'])->name('departments.restore');
-    Route::get('departments/{id}/force',[DepartmentController::class,'force'])->name('departments.force');
+    Route::post('departments/{id}/restore', [DepartmentController::class,'restore'])->name('departments.restore');
+    Route::post('departments/{id}/force',[DepartmentController::class,'force'])->name('departments.force');
     Route::patch('departments/{department}/status-toggle',[DepartmentController::class, 'toggleStatus'])->name('departments.status.toggle');
 
 
     /* ======================
     EMPLOYEE TYPES
     ====================== */
-    Route::resource('employee-types', EmployeeTypeController::class)->except(['show']);
+    Route::resource('employee-types', EmployeeTypeController::class)->except(['show', 'create']);
     Route::get('employee-types/trash', [EmployeeTypeController::class,'trash'])->name('employee-types.trash');
-    Route::get('employee-types/{id}/restore', [EmployeeTypeController::class,'restore'])->name('employee-types.restore');
-    Route::get('employee-types/{id}/force',[EmployeeTypeController::class,'force'])->name('employee-types.force');
+    Route::post('employee-types/{id}/restore', [EmployeeTypeController::class,'restore'])->name('employee-types.restore');
+    Route::post('employee-types/{id}/force',[EmployeeTypeController::class,'force'])->name('employee-types.force');
     Route::patch('employee-types/{employeeType}/status-toggle',[EmployeeTypeController::class, 'toggleStatus'])->name('employee-types.status.toggle');
 
 
@@ -288,7 +422,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('vendors/{user}', [VendorController::class, 'destroy'])->name('vendors.destroy');
     Route::get('vendors/trash', [VendorController::class, 'trash'])->name('vendors.trash');
     Route::post('vendors/{id}/restore', [VendorController::class, 'restore'])->name('vendors.restore');
-    Route::get('vendors/{id}/force', [VendorController::class, 'force'])->name('vendors.force');
+    Route::delete('vendors/{id}/force', [VendorController::class, 'force'])->name('vendors.force');
     Route::get('/vendors/{user}', [VendorController::class, 'show'])->name('vendors.show');
 
     /* VENDOR CATGORIES */
@@ -340,7 +474,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('leads/{lead}', [LeadController::class, 'destroy'])->name('leads.destroy');
     Route::get('leads/trash', [LeadController::class, 'trash'])->name('leads.trash');
     Route::post('leads/{id}/restore', [LeadController::class, 'restore'])->name('leads.restore');
-    Route::get('leads/{id}/force', [LeadController::class, 'force'])->name('leads.force');
+    Route::delete('leads/{id}/force', [LeadController::class, 'force'])->name('leads.force');
     Route::get('/leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
 
 
@@ -458,7 +592,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('invoices/{invoice}/finalize', [InvoiceController::class, 'finalize'])->name('invoices.finalize');
 
     Route::resource('purchase-orders', PurchaseOrderController::class);
-    Route::get('purchase-orders/{id}/approve',[PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
+    Route::post('purchase-orders/{id}/submit', [PurchaseOrderController::class, 'submitForApproval'])->name('purchase-orders.submit');
     Route::get('get-vendor-items/{vendor}',[PurchaseOrderController::class, 'getVendorItems']);
 
      Route::get('get-vendor-items/{vendor}',[PurchaseOrderController::class, 'getVendorItems'])->name('get.vendor.items');
@@ -466,11 +600,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('purchase-orders', [PurchaseOrderController::class, 'index'])->name('purchase-orders.index');
     Route::get('purchase-orders/create', [PurchaseOrderController::class, 'create'])->name('purchase-orders.create');
     Route::post('purchase-orders/store', [PurchaseOrderController::class, 'store'])->name('purchase-orders.store');
-    Route::get('purchase-orders/{id}/approve', [PurchaseOrderController::class, 'approve'])->name('purchase-orders.approve');
 
     Route::get('purchase-receipts/create', [GoodsReceiptController::class, 'create'])->name('purchase-receipts.create');
     Route::post('purchase-receipts/store', [GoodsReceiptController::class, 'store'])->name('purchase-receipts.store');
-    Route::resource('purchase-receipts', GoodsReceiptController::class);
+    Route::resource('purchase-receipts', GoodsReceiptController::class)->only(['index', 'show']);
 
     Route::resource('expenses', ExpenseController::class);
 
@@ -480,30 +613,398 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('expense-categories/{id}/force', [ExpenseCategoryController::class, 'force'])->name('expense-categories.force');
     Route::patch('expense-categories/{brands}/status-toggle',[ExpenseCategoryController::class, 'toggleStatus'])->name('expense-categories.status.toggle');
 
-    Route::get('reports/financial-summary', [FinancialReportController::class, 'index'])->name('reports.financial.summary');
+    Route::get('reports/financial-summary', fn () => redirect()->route('admin.dashboard', request()->query() + ['classic' => 1]))->name('reports.financial.summary');   // merged into the ledger-based report (Phase 8 report clean-up)
     Route::get('reports/monthly-profit', [FinancialReportController::class, 'monthlyProfit'])->name('reports.monthly_profit');
     Route::get('reports/expense-by-category', [FinancialReportController::class, 'expenseByCategory'])->name('reports.expense_category');
-    Route::get('reports/tax-summary', [FinancialReportController::class, 'taxSummary'])->name('reports.tax_summary');
-    Route::get('reports/outstanding', [FinancialReportController::class, 'outstandingReceivables'])->name('reports.outstanding');
-    Route::get('reports/cashflow', [FinancialReportController::class, 'cashflow'])->name('reports.cashflow');
-    Route::get('reports/balance-sheet', [FinancialReportController::class, 'balanceSheet'])->name('reports.balance.sheet');
+    Route::get('reports/tax-summary', fn () => redirect()->route('admin.gst-summary.index', request()->query() + []))->name('reports.tax_summary');   // merged into the ledger-based report (Phase 8 report clean-up)
+    Route::get('reports/outstanding', fn () => redirect()->route('admin.collections.index', request()->query() + []))->name('reports.outstanding');   // merged into the ledger-based report (Phase 8 report clean-up)
+    Route::get('reports/cashflow', fn () => redirect()->route('admin.bank-book.index', request()->query() + []))->name('reports.cashflow');   // merged into the ledger-based report (Phase 8 report clean-up)
+    Route::get('reports/balance-sheet', fn () => redirect()->route('admin.financials.balance-sheet', request()->query() + []))->name('reports.balance.sheet');   // merged into the ledger-based report (Phase 8 report clean-up)
 
 
-    Route::get('reports/profit-loss',[AnalyticsController::class,'profitLoss'])->name('reports.profit.loss');
-    Route::get('reports/revenue-chart',[AnalyticsController::class,'revenueChart'])->name('reports.revenue.chart');
+    Route::get('reports/profit-loss', fn () => redirect()->route('admin.financials.profit-loss', request()->query() + []))->name('reports.profit.loss');   // merged into the ledger-based report (Phase 8 report clean-up)
+    Route::get('reports/revenue-chart', fn () => redirect()->route('admin.reports.year_comparison', request()->query() + []))->name('reports.revenue.chart');   // merged into the ledger-based report (Phase 8 report clean-up)
     Route::get('reports/profit-product',[AnalyticsController::class,'profitByProduct'])->name('reports.profit.product');
     Route::get('reports/profit-client',[AnalyticsController::class,'profitByClient'])->name('reports.profit.client');
     Route::get('reports/gst-wise',[AnalyticsController::class,'gstWiseRevenue'])->name('reports.gst.wise');
     Route::get('reports/profit-loss-export',[AnalyticsController::class,'exportProfitLoss'])->name('reports.profit.loss.export');
     Route::get('reports/year-comparison',[AnalyticsController::class,'yearlyComparison'])->name('reports.year_comparison');
     Route::get('reports/inventory-valuation',[AnalyticsController::class,'inventoryValuation'])->name('reports.inventory.valuation');
-    Route::get('reports/aging-report',[AnalyticsController::class,'agingReport'])->name('reports.aging_report');
+    Route::get('reports/aging-report', fn () => redirect()->route('admin.collections.index', request()->query() + []))->name('reports.aging_report');   // merged into the ledger-based report (Phase 8 report clean-up)
     Route::get('reports/inventory/movement/{id}', [AnalyticsController::class, 'movementReport'])->name('reports.inventory.movement');
 
     Route::get('reports/stock-aging',[AnalyticsController::class,'stockAging'])->name('reports.stock.aging');
     Route::get('reports/low-stock',[AnalyticsController::class,'lowStock'])->name('reports.low.stock');
     Route::get('reports/daily-closing',[AnalyticsController::class,'dailyClosing'])->name('reports.daily.closing');
     Route::get('reports/dead-stock',[AnalyticsController::class,'deadStock'])->name('reports.dead.stock');
+
+    /* ================= C&W OS - Phase 0 foundation ================= */
+    // Organisation: companies -> branches (GSTIN) -> warehouses / sites
+    Route::controller(\App\Http\Controllers\Admin\OrganisationController::class)->group(function () {
+        Route::get('organisation', 'index')->name('companies.index');
+        Route::post('companies', 'storeCompany')->name('companies.store');
+        Route::put('companies/{company}', 'updateCompany')->name('companies.update');
+        Route::delete('companies/{company}', 'destroyCompany')->name('companies.destroy');
+        Route::post('branches', 'storeBranch')->name('branches.store');
+        Route::put('branches/{branch}', 'updateBranch')->name('branches.update');
+        Route::delete('branches/{branch}', 'destroyBranch')->name('branches.destroy');
+        Route::post('warehouses', 'storeWarehouse')->name('warehouses.store');
+        Route::put('warehouses/{warehouse}', 'updateWarehouse')->name('warehouses.update');
+        Route::delete('warehouses/{warehouse}', 'destroyWarehouse')->name('warehouses.destroy');
+    });
+
+    // Cost codes & WBS templates
+    Route::controller(\App\Http\Controllers\Admin\CostingController::class)->group(function () {
+        Route::get('cost-codes', 'index')->name('cost-codes.index');
+        Route::post('cost-codes', 'storeCode')->name('cost-codes.store');
+        Route::put('cost-codes/{costCode}', 'updateCode')->name('cost-codes.update');
+        Route::delete('cost-codes/{costCode}', 'destroyCode')->name('cost-codes.destroy');
+        Route::post('wbs-templates', 'storeTemplate')->name('wbs-templates.store');
+        Route::put('wbs-templates/{wbsTemplate}', 'updateTemplate')->name('wbs-templates.update');
+        Route::delete('wbs-templates/{wbsTemplate}', 'destroyTemplate')->name('wbs-templates.destroy');
+    });
+
+    // Project WBS & budgets
+    Route::controller(\App\Http\Controllers\Admin\ProjectWbsController::class)->group(function () {
+        Route::post('projects/{project}/wbs/apply-template', 'applyTemplate')->name('project-wbs.apply');
+        Route::post('projects/{project}/wbs', 'store')->name('project-wbs.store');
+        Route::post('projects/{project}/wbs/budgets', 'budgets')->name('project-wbs.budgets');
+        Route::get('projects/{project}/wbs-options', 'options')->name('project-wbs.options');
+        Route::put('project-wbs/{projectWb}', 'update')->name('project-wbs.update');
+        Route::delete('project-wbs/{projectWb}', 'destroy')->name('project-wbs.destroy');
+    });
+
+    // Users & access roles
+    Route::controller(\App\Http\Controllers\Admin\UserRoleController::class)->group(function () {
+        Route::get('users', 'users')->name('users.index');
+        Route::post('users', 'storeUser')->name('users.store');
+        Route::put('users/{user}', 'updateUser')->name('users.update');
+        Route::get('roles', 'roles')->name('roles.index');
+        Route::post('roles', 'storeRole')->name('roles.store');
+        Route::put('roles/{role}', 'updateRole')->name('roles.update');
+        Route::delete('roles/{role}', 'destroyRole')->name('roles.destroy');
+    });
+
+    // Approvals inbox + rules
+    Route::controller(\App\Http\Controllers\Admin\ApprovalController::class)->group(function () {
+        Route::get('approvals', 'index')->name('approvals.index');
+        Route::get('approvals/{approval}', 'show')->name('approvals.show');
+        Route::post('approvals/{approval}/decide', 'decide')->middleware('throttle:30,1')->name('approvals.decide');
+        Route::post('approvals/{approval}/cancel', 'cancel')->name('approvals.cancel');
+        Route::get('approval-rules', 'rules')->name('approval-rules.index');
+        Route::post('approval-rules', 'storeRule')->name('approval-rules.store');
+        Route::put('approval-rules/{approvalRule}', 'updateRule')->name('approval-rules.update');
+        Route::delete('approval-rules/{approvalRule}', 'destroyRule')->name('approval-rules.destroy');
+    });
+
+    // Audit log, notifications, company switcher
+    Route::controller(\App\Http\Controllers\Admin\SystemController::class)->group(function () {
+        Route::get('audit-log', 'audit')->name('audit-log.index');
+        Route::get('notifications', 'notifications')->name('notifications.index');
+        Route::get('notifications/{id}/open', 'openNotification')->name('notifications.open');
+        Route::post('notifications/read-all', 'readAll')->name('notifications.read-all');
+        Route::post('company/switch', 'switchCompany')->name('company.switch');
+    });
+
+    Route::post('expenses/{expense}/submit-approval', [ExpenseController::class, 'submitApproval'])->name('expenses.submit-approval');
+
+    /* ================= C&W OS - Phase 1 pre-sales ================= */
+    // Contacts / decision makers + client sites
+    Route::controller(\App\Http\Controllers\Admin\ContactController::class)->group(function () {
+        Route::post('clients/{client}/contacts', 'storeForClient')->name('client-contacts.store');
+        Route::post('leads/{lead}/contacts', 'storeForLead')->name('lead-contacts.store');
+        Route::put('contacts/{contact}', 'update')->name('contacts.update');
+        Route::delete('contacts/{contact}', 'destroy')->name('contacts.destroy');
+        Route::post('clients/{client}/sites', 'storeSite')->name('client-sites.store');
+        Route::put('client-sites/{site}', 'updateSite')->name('client-sites.update');
+        Route::delete('client-sites/{site}', 'destroySite')->name('client-sites.destroy');
+    });
+
+    // Tenders
+    Route::controller(\App\Http\Controllers\Admin\TenderController::class)->group(function () {
+        Route::post('tenders/{tender}/decide', 'decide')->name('tenders.decide');
+        Route::post('tenders/{tender}/result', 'result')->name('tenders.result');
+        Route::post('tenders/{tender}/documents', 'upload')->name('tenders.documents.upload');
+        Route::get('tender-documents/{document}', 'download')->name('tenders.documents.download');
+        Route::delete('tender-documents/{document}', 'deleteDocument')->name('tenders.documents.delete');
+    });
+    Route::resource('tenders', \App\Http\Controllers\Admin\TenderController::class);
+
+    // Rate library
+    Route::get('rates/search', [\App\Http\Controllers\Admin\RateLibraryController::class, 'search'])->name('rates.search');
+    Route::post('rates/{rate}/rates', [\App\Http\Controllers\Admin\RateLibraryController::class, 'addRate'])->name('rates.add-rate');
+    Route::resource('rates', \App\Http\Controllers\Admin\RateLibraryController::class)->except(['create', 'edit']);
+
+    // Estimates & BOQ
+    Route::controller(\App\Http\Controllers\Admin\EstimateController::class)->group(function () {
+        Route::post('estimates/{estimate}/items', 'saveItems')->name('estimates.save-items');
+        Route::post('estimates/{estimate}/revise', 'revise')->name('estimates.revise');
+        Route::post('estimates/{estimate}/submit', 'submit')->name('estimates.submit');
+        Route::get('estimates/{estimate}/compare', 'compare')->name('estimates.compare');
+    });
+    Route::resource('estimates', \App\Http\Controllers\Admin\EstimateController::class)->except(['edit']);
+
+    // Quotations
+    Route::get('quotations/{quotation}/pdf', [\App\Http\Controllers\Admin\QuotationController::class, 'pdf'])->name('quotations.pdf');
+    Route::post('quotations/{quotation}/status', [\App\Http\Controllers\Admin\QuotationController::class, 'status'])->name('quotations.status');
+    Route::resource('quotations', \App\Http\Controllers\Admin\QuotationController::class);
+
+    Route::get('reports/lead-sources', [\App\Http\Controllers\Admin\LeadSourceReportController::class, 'index'])->name('reports.lead_sources');
+    Route::controller(\App\Http\Controllers\Admin\RegisterReportController::class)->group(function () {   // Phase 8 report clean-up: registers and partner reports
+        Route::get('reports/sales-register', 'sales')->name('reports.sales_register');
+        Route::get('reports/purchase-register', 'purchases')->name('reports.purchase_register');
+        Route::get('reports/supplier-performance', 'suppliers')->name('reports.supplier_performance');
+        Route::get('reports/contractor-statement', 'contractors')->name('reports.contractor_statement');
+    });
+
+    /* ================= C&W OS - Phase 2 contract to project ================= */
+    Route::controller(\App\Http\Controllers\Admin\ContractController::class)->group(function () {
+        Route::post('contracts/{contract}/activate', 'activate')->name('contracts.activate');
+        Route::post('contracts/{contract}/status', 'status')->name('contracts.status');
+        Route::post('contracts/{contract}/documents', 'upload')->name('contracts.documents.upload');
+        Route::get('contract-documents/{document}', 'download')->name('contracts.documents.download');
+        Route::delete('contract-documents/{document}', 'deleteDocument')->name('contracts.documents.delete');
+        Route::post('contracts/{contract}/milestones', 'storeMilestone')->name('billing-milestones.store');
+        Route::put('billing-milestones/{milestone}', 'updateMilestone')->name('billing-milestones.update');
+        Route::delete('billing-milestones/{milestone}', 'destroyMilestone')->name('billing-milestones.destroy');
+    });
+    Route::resource('contracts', \App\Http\Controllers\Admin\ContractController::class);
+
+    Route::post('variations/{variation}/submit', [\App\Http\Controllers\Admin\VariationController::class, 'submit'])->name('variations.submit');
+    Route::post('variations/{variation}/withdraw', [\App\Http\Controllers\Admin\VariationController::class, 'withdraw'])->name('variations.withdraw');
+    Route::resource('variations', \App\Http\Controllers\Admin\VariationController::class);
+
+    /* ================= C&W OS - Phase 3 procurement & inventory ================= */
+    Route::controller(\App\Http\Controllers\Admin\IndentController::class)->group(function () {
+        Route::post('indents/{indent}/submit', 'submit')->name('indents.submit');
+        Route::post('indents/{indent}/status', 'status')->name('indents.status');
+        Route::get('indents/plan/{project}', 'plan')->name('indents.plan');
+    });
+    Route::resource('indents', \App\Http\Controllers\Admin\IndentController::class);
+
+    Route::controller(\App\Http\Controllers\Admin\RfqController::class)->group(function () {
+        Route::get('rfqs', 'index')->name('rfqs.index');
+        Route::get('rfqs/create', 'create')->name('rfqs.create');
+        Route::post('rfqs', 'store')->name('rfqs.store');
+        Route::get('rfqs/{rfq}', 'show')->name('rfqs.show');
+        Route::post('rfq-vendors/{rfqVendor}/quote', 'quote')->name('rfqs.quote');
+        Route::post('rfqs/{rfq}/vendors', 'addVendor')->name('rfqs.add-vendor');
+        Route::post('rfqs/{rfq}/sent', 'markSent')->name('rfqs.sent');
+        Route::post('rfqs/{rfq}/award', 'award')->name('rfqs.award');
+        Route::post('rfqs/{rfq}/cancel', 'cancel')->name('rfqs.cancel');
+    });
+
+    Route::controller(\App\Http\Controllers\Admin\StockController::class)->prefix('stock')->name('stock.')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('item/{item}', 'ledger')->name('ledger');
+        Route::get('movements', 'movements')->name('movements');
+        Route::get('movements/create', 'create')->name('create');
+        Route::post('movements', 'store')->name('store');
+        Route::get('movements/{movement}', 'movement')->name('movement');
+        Route::get('project/{project}', 'project')->name('project');
+    });
+
+    Route::controller(\App\Http\Controllers\Admin\PayablesController::class)->group(function () {
+        Route::get('vendor-bills', 'bills')->name('vendor-bills.index');
+        Route::get('vendor-bills/create', 'createBill')->name('vendor-bills.create');
+        Route::post('vendor-bills', 'storeBill')->name('vendor-bills.store');
+        Route::get('vendor-bills/{bill}', 'bill')->name('vendor-bills.show');
+        Route::get('vendor-bills/{bill}/edit', 'editBill')->name('vendor-bills.edit');
+        Route::put('vendor-bills/{bill}', 'updateBill')->name('vendor-bills.update');
+        Route::post('vendor-bills/{bill}/submit', 'submitBill')->name('vendor-bills.submit');
+        Route::post('vendor-bills/{bill}/cancel', 'cancelBill')->name('vendor-bills.cancel');
+        Route::get('vendor-payments', 'payments')->name('vendor-payments.index');
+        Route::get('vendor-payments/create', 'createPayment')->name('vendor-payments.create');
+        Route::post('vendor-payments', 'storePayment')->name('vendor-payments.store');
+        Route::get('vendor-payments/{payment}', 'payment')->name('vendor-payments.show');
+        Route::get('payables/vendor/{vendor}', 'vendor')->name('payables.vendor');
+        Route::post('inventory-vendors/{vendor}/profile', 'updateVendorProfile')->name('inventory-vendors.profile');
+    });
+
+    /* ================= C&W OS - Phase 4 site execution ================= */
+    Route::controller(\App\Http\Controllers\Admin\SubcontractController::class)->group(function () {
+        Route::post('work-orders/{workOrder}/submit', 'submit')->name('work-orders.submit');
+        Route::post('work-orders/{workOrder}/status', 'status')->name('work-orders.status');
+        Route::get('work-orders/{workOrder}/ra-bills/create', 'createRa')->name('ra-bills.create');
+        Route::post('work-orders/{workOrder}/ra-bills', 'storeRa')->name('ra-bills.store');
+        Route::get('ra-bills/{raBill}', 'showRa')->name('ra-bills.show');
+        Route::post('ra-bills/{raBill}/advance', 'advanceRa')->name('ra-bills.advance');
+        Route::post('ra-bills/{raBill}/reject', 'rejectRa')->name('ra-bills.reject');
+        Route::post('ra-bills/{raBill}/pay', 'payRa')->name('ra-bills.pay');
+    });
+    Route::resource('work-orders', \App\Http\Controllers\Admin\SubcontractController::class)->except(['destroy']);
+    /* ================= C&W OS - Phase 7A control tower, assets, after-sales, manufacturing ================= */
+    Route::get('morning', [\App\Http\Controllers\Admin\ControlTowerController::class, 'morning'])->name('control-tower.morning');
+    Route::get('control-tower', [\App\Http\Controllers\Admin\ControlTowerController::class, 'tower'])->name('control-tower.index');
+    Route::controller(\App\Http\Controllers\Admin\AssetController::class)->group(function () {
+        Route::get('assets', 'index')->name('assets.index');
+        Route::post('assets', 'store')->name('assets.store');
+        Route::post('assets/depreciation', 'depreciation')->name('assets.depreciation');
+        Route::get('assets/{asset}', 'show')->name('assets.show');
+        Route::post('assets/{asset}/move', 'move')->name('assets.move');
+        Route::post('assets/{asset}/log', 'maintain')->name('assets.log');
+        Route::post('assets/{asset}/dispose', 'dispose')->name('assets.dispose');
+    });
+    Route::controller(\App\Http\Controllers\Admin\ServiceDeskController::class)->group(function () {
+        Route::get('service', 'index')->name('service.index');
+        Route::post('service', 'store')->name('service.store');
+        Route::get('service/warranties', 'warranties')->name('service.warranties');
+        Route::post('service/amc', 'storeAmc')->name('service.amc.store');
+        Route::get('service/{ticket}', 'show')->name('service.show');
+        Route::post('service/{ticket}/assign', 'assign')->name('service.assign');
+        Route::post('service/{ticket}/visit', 'visit')->name('service.visit');
+        Route::post('service/{ticket}/charge', 'charge')->name('service.charge');
+        Route::post('service/{ticket}/close', 'close')->name('service.close');
+    });
+    Route::controller(\App\Http\Controllers\Admin\ManufacturingController::class)->group(function () {
+        Route::get('boms', 'boms')->name('boms.index');
+        Route::get('boms/create', 'bomForm')->name('boms.create');
+        Route::post('boms', 'saveBom')->name('boms.store');
+        Route::get('boms/{bom}/edit', 'bomForm')->name('boms.edit');
+        Route::put('boms/{bom}', 'saveBom')->name('boms.update');
+        Route::get('production', 'production')->name('production.index');
+        Route::post('production', 'storeOrder')->name('production.store');
+        Route::post('production/indent', 'indent')->name('production.indent');
+        Route::get('production/{production}', 'show')->name('production.show');
+        Route::post('production/{production}/issue', 'issue')->name('production.issue');
+        Route::post('production/{production}/qc', 'qc')->name('production.qc');
+        Route::post('production/{production}/dispatch', 'dispatch')->name('production.dispatch');
+        Route::post('production/{production}/cancel', 'cancel')->name('production.cancel');
+        Route::post('job-cards/{card}', 'job')->name('production.job');
+    });
+    /* ================= C&W OS - Phase 6 people: HR, payroll, incentives ================= */
+    Route::controller(\App\Http\Controllers\Admin\HrController::class)->group(function () {
+        Route::get('hr', 'dashboard')->name('hr.dashboard');
+        Route::get('hr/employees', 'employees')->name('hr.employees');
+        Route::post('hr/employees', 'storeEmployee')->name('hr.store');
+        Route::get('hr/employees/{staff}', 'employee')->name('hr.employee');
+        Route::put('hr/employees/{staff}', 'updateEmployee')->name('hr.update');
+        Route::post('hr/employees/{staff}/salary', 'storeStructure')->name('hr.structure');
+        Route::get('hr/leave', 'leave')->name('hr.leave');
+        Route::post('hr/leave', 'storeLeave')->name('hr.leave.store');
+        Route::post('hr/leave/{leave}/decide', 'decideLeave')->name('hr.leave.decide');
+        Route::post('hr/holidays', 'storeHoliday')->name('hr.holidays.store');
+        Route::delete('hr/holidays/{holiday}', 'destroyHoliday')->name('hr.holidays.destroy');
+        Route::get('hr/attendance', 'attendance')->name('hr.attendance');
+        Route::post('hr/attendance', 'mark')->name('hr.attendance.mark');
+    });
+    Route::controller(\App\Http\Controllers\Admin\PayrollController::class)->group(function () {
+        Route::get('payroll', 'index')->name('payroll.index');
+        Route::post('payroll', 'prepare')->name('payroll.store');
+        Route::get('payroll/statutory', 'statutory')->name('payroll.statutory');
+        Route::post('payroll/statutory', 'storeStatutory')->name('payroll.statutory.store');
+        Route::get('payroll/claims', 'claims')->name('payroll.claims');
+        Route::post('payroll/advances/{advance}/decide', 'decideAdvance')->name('payroll.advances.decide');
+        Route::post('payroll/advances/{advance}/pay', 'payAdvance')->name('payroll.advances.pay');
+        Route::post('payroll/claims/{claim}/decide', 'decideClaim')->name('payroll.claims.decide');
+        Route::get('payroll/claims/{claim}/receipt', 'claimReceipt')->name('payroll.claims.receipt');
+        Route::get('payroll/payslips/{payslip}', 'payslip')->name('payroll.payslip');
+        Route::put('payroll/payslips/{payslip}', 'updateSlip')->name('payroll.slip.update');
+        Route::get('payroll/{payroll}', 'show')->name('payroll.show');
+        Route::post('payroll/{payroll}/recompute', 'recompute')->name('payroll.recompute');
+        Route::post('payroll/{payroll}/approve', 'approve')->name('payroll.approve');
+        Route::post('payroll/{payroll}/pay', 'pay')->name('payroll.pay');
+    });
+    Route::controller(\App\Http\Controllers\Admin\IncentiveController::class)->group(function () {
+        Route::get('incentives', 'index')->name('incentives.index');
+        Route::post('incentives/plans/{plan}/calculate', 'calculate')->name('incentives.calculate');
+        Route::put('incentives/plans/{plan}', 'updatePlan')->name('incentives.plan.update');
+        Route::get('incentives/awards/{award}', 'show')->name('incentives.show');
+        Route::post('incentives/awards/{award}/decide', 'decide')->name('incentives.decide');
+    });
+    /* ================= C&W OS - Phase 5 commercial & finance ================= */
+    Route::post('work-orders/{workOrder}/pay-advance', [\App\Http\Controllers\Admin\SubcontractController::class, 'payAdvance'])->name('work-orders.pay-advance');
+    Route::controller(\App\Http\Controllers\Admin\ClientBillingController::class)->group(function () {
+        Route::get('client-ra-bills', 'index')->name('client-ra-bills.index');
+        Route::get('contracts/{contract}/client-ra-bills/create', 'create')->name('client-ra-bills.create');
+        Route::post('contracts/{contract}/client-ra-bills', 'store')->name('client-ra-bills.store');
+        Route::get('client-ra-bills/{clientRaBill}', 'show')->name('client-ra-bills.show');
+        Route::get('client-ra-bills/{clientRaBill}/edit', 'edit')->name('client-ra-bills.edit');
+        Route::put('client-ra-bills/{clientRaBill}', 'update')->name('client-ra-bills.update');
+        Route::post('client-ra-bills/{clientRaBill}/submit', 'submit')->name('client-ra-bills.submit');
+        Route::post('client-ra-bills/{clientRaBill}/certify', 'certify')->name('client-ra-bills.certify');
+        Route::post('client-ra-bills/{clientRaBill}/invoice', 'invoice')->name('client-ra-bills.invoice');
+        Route::post('client-ra-bills/{clientRaBill}/cancel', 'cancel')->name('client-ra-bills.cancel');
+        Route::post('contracts/{contract}/release-retention', 'releaseRetention')->name('client-ra-bills.release-retention');
+        Route::get('collections', 'collections')->name('collections.index');
+        Route::post('service-invoices/{serviceInvoice}/receipts', 'receive')->name('collections.receive');
+    });
+    Route::controller(\App\Http\Controllers\Admin\AccountingController::class)->group(function () {
+        Route::get('accounts/chart', 'chart')->name('chart-of-accounts.index');
+        Route::post('accounts/chart', 'storeAccount')->name('chart-of-accounts.store');
+        Route::put('accounts/chart/{account}', 'updateAccount')->name('chart-of-accounts.update');
+        Route::get('accounts/ledger', 'ledger')->name('ledger.index');
+        Route::get('accounts/day-book', 'daybook')->name('journals.index');
+        Route::get('accounts/journals/create', 'createJournal')->name('journals.create');
+        Route::post('accounts/journals', 'storeJournal')->name('journals.store');
+        Route::get('accounts/journals/{journal}', 'showEntry')->name('journals.show');
+        Route::delete('accounts/journals/{journal}', 'destroyJournal')->name('journals.destroy');
+        Route::get('accounts/trial-balance', 'trialBalance')->name('financials.trial-balance');
+        Route::get('accounts/profit-loss', 'profitLoss')->name('financials.profit-loss');
+        Route::get('accounts/balance-sheet', 'balanceSheet')->name('financials.balance-sheet');
+        Route::get('accounts/bank-book', 'bankBook')->name('bank-book.index');
+        Route::post('accounts/bank-book/reconcile', 'reconcile')->name('bank-book.reconcile');
+        Route::post('accounts/lock', 'lock')->name('books-lock.update');
+    });
+    Route::controller(\App\Http\Controllers\Admin\FinanceControlController::class)->group(function () {
+        Route::get('project-pl', 'portfolio')->name('project-pl.index');
+        Route::get('project-pl/{project}', 'project')->name('project-pl.show');
+        Route::get('cash-flow', 'cashFlow')->name('cash-flow.index');
+    });
+    Route::controller(\App\Http\Controllers\Admin\TaxController::class)->group(function () {
+        Route::get('tax/tds', 'tds')->name('tds.index');
+        Route::post('tax/tds/challans', 'storeChallan')->name('tds.challan');
+        Route::post('tax/tds/certificate/{payment}', 'certificate')->name('tds.certificate');
+        Route::get('tax/gst-summary', 'gst')->name('gst-summary.index');
+        Route::get('tax/e-invoice', 'einvoice')->name('e-invoice.index');
+        Route::get('tax/e-invoice/{kind}/{id}/json', 'einvoiceJson')->name('e-invoice.json');
+        Route::post('tax/e-invoice/{kind}/{id}/irn', 'recordIrn')->name('e-invoice.irn');
+    });
+    Route::controller(\App\Http\Controllers\Admin\DesignController::class)->group(function () {
+        Route::get('drawings', 'drawings')->name('drawings.index');
+        Route::post('drawings', 'storeDrawing')->name('drawings.store');
+        Route::post('drawings/{drawing}/revisions', 'storeRevision')->name('drawings.revise');
+        Route::post('drawing-revisions/{revision}/review', 'reviewRevision')->name('drawings.review');
+        Route::get('drawing-revisions/{revision}/download', 'downloadRevision')->name('drawings.download');
+        Route::get('rfis', 'rfis')->name('rfis.index');
+        Route::post('rfis', 'storeRfi')->name('rfis.store');
+        Route::post('rfis/{rfi}', 'updateRfi')->name('rfis.update');
+        Route::get('material-approvals', 'materials')->name('material-approvals.index');
+        Route::post('material-approvals', 'storeMaterial')->name('material-approvals.store');
+        Route::post('material-approvals/{material}/advance', 'advanceMaterial')->name('material-approvals.advance');
+    });
+
+    Route::controller(\App\Http\Controllers\Admin\RetailController::class)->prefix('retail')->name('retail.')->group(function () {
+        Route::get('/', 'dashboard')->name('index');
+        Route::get('walk-ins', 'walkIns')->name('walk-ins');
+        Route::post('walk-ins', 'storeWalkIn')->name('walk-ins.store');
+        Route::post('walk-ins/{walkIn}', 'updateWalkIn')->name('walk-ins.update');
+        Route::get('pos/{order?}', 'pos')->name('pos');
+        Route::get('orders', 'orders')->name('orders');
+        Route::post('orders', 'saveOrder')->name('orders.store');
+        Route::post('orders/{order}/update', 'saveOrder')->name('orders.update');
+        Route::get('orders/{order}', 'show')->name('orders.show');
+        Route::post('orders/{order}/confirm', 'confirm')->name('orders.confirm');
+        Route::post('orders/{order}/dispatch', 'dispatch')->name('orders.dispatch');
+        Route::post('orders/{order}/progress', 'progress')->name('orders.progress');
+        Route::post('orders/{order}/pay', 'pay')->name('orders.pay');
+        Route::post('orders/{order}/return', 'return')->name('orders.return');
+        Route::get('orders/{order}/invoice', 'invoice')->name('orders.invoice');
+    });
+    Route::controller(\App\Http\Controllers\Admin\PartnerController::class)->group(function () {
+        Route::get('partners', 'index')->name('partners.index');
+        Route::post('partners', 'store')->name('partners.store');
+        Route::post('partners/{partner}', 'update')->name('partners.update');
+        Route::post('partners/{partner}/payout', 'payout')->name('partners.payout');
+        Route::post('partner-schemes', 'storeScheme')->name('partners.schemes.store');
+        Route::post('partner-requests/{req}', 'handleRequest')->name('partners.requests.handle');
+        Route::get('api-tokens', 'tokens')->name('api-tokens.index');
+        Route::post('api-tokens', 'issueToken')->name('api-tokens.store');
+        Route::post('api-tokens/{token}/revoke', 'revokeToken')->name('api-tokens.revoke');
+    });
+
+    Route::post('projects/{project}/rag', [ProjectController::class, 'updateRag'])->name('projects.rag');
+    Route::post('projects/{project}/master', [ProjectController::class, 'updateMaster'])->name('projects.master');
 
 
     
@@ -517,8 +1018,11 @@ Route::post('/admin/logout', function () {
     return redirect('/login');
 })->name('admin.logout');
 
-Route::get('/gstr1', [Gstr1Controller::class,'index']);       // JSON view
-Route::get('/gstr1/export', [Gstr1Controller::class,'export']); // Excel export
+// Tax data: admins only (these were previously reachable without logging in).
+Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::get('/gstr1', [Gstr1Controller::class, 'index']);                          // JSON view
+    Route::get('/gstr1/export', [Gstr1Controller::class, 'export'])->name('gstr1.export'); // Excel export
+});
 
 
 require __DIR__.'/auth.php';

@@ -175,7 +175,7 @@
                         <ul class="list-group">
                             @foreach($task->documents as $key => $doc)
                                 <li class="list-group-item d-flex justify-content-between">
-                                    <a href="{{ asset($doc) }}" target="_blank">
+                                    <a href="{{ secure_file_url($doc) }}" target="_blank">
                                         {{ basename($doc) }}
                                     </a>
                                     <button type="button"

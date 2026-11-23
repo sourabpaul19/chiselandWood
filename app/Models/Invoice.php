@@ -6,7 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Invoice extends Model
 {
-    protected $fillable = [
+    use \App\Models\Concerns\BelongsToCompany, \App\Models\Concerns\Auditable;
+    protected $fillable = ['project_id', 'company_id', 'due_date', 'irn', 'ack_no', 'ack_date', 'einvoice_status', 'einvoice_by', 
         'invoice_no',
         'client_id',
         'invoice_date',
@@ -50,7 +51,7 @@ class Invoice extends Model
             ->where('status', 'active')
             ->sum('grand_total');
 
-        $paymentTotal = $this->payments()->sum('amount');
+        $paymentTotal = (float) $this->payments()->sum('amount') + (float) $this->payments()->sum('tds_amount');
 
         $due = $this->grand_total - $creditTotal - $paymentTotal;
 
@@ -72,4 +73,6 @@ class Invoice extends Model
         }
     }
 
+
+    public function project() { return $this->belongsTo(Project::class); }
 }

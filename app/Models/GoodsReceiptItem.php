@@ -17,6 +17,8 @@ class GoodsReceiptItem extends Model
         'unit_cost',
         'selling_price',
         'total',
+        // C&W OS
+        'rejected_quantity',
     ];
     public function receipt()
     {

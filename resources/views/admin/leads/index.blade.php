@@ -1,169 +1,136 @@
 @extends('layouts.admin')
+@section('title', 'Leads')
 
 @section('content')
+@php
+    $q = request()->query();
+    $prioIcon = ['hot' => ['fa-fire', 'var(--ins-neg)'], 'warm' => ['fa-temperature-half', 'var(--ins-warn)'], 'cold' => ['fa-snowflake', 'var(--ins-info)']];
+    $openCount = $stages->where('is_won', false)->where('is_lost', false)->sum(fn ($s) => $countsByStage[$s->id] ?? 0);
+    $total = $countsByStage->sum();
+@endphp
+<x-ins.page title="Leads" eyebrow="Sales pipeline" :printable="false" export="leads-table"
+            subtitle="Every enquiry from first contact to a signed client - who's chasing it, when, and what was said.">
+    <x-slot:actions>
+        <a href="{{ route('admin.leads.trash') }}" class="ins-btn"><i class="fa-regular fa-trash-can"></i> Trash</a>
+        <a href="{{ route('admin.leads.create') }}" class="ins-btn ins-btn-primary"><i class="fa-solid fa-plus"></i> New lead</a>
+    </x-slot:actions>
 
-<div class="section_header">
-    <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>All Leads</h4>
-        <div class="action_area">
-            <a href="{{ route('admin.leads.create') }}" class="btn ms-auto">Add New Lead</a>
-        </div>
+    @if(session('success'))<div class="alert alert-success">{{ session('success') }}</div>@endif
+
+    <div class="ins-grid ins-g-5">
+        <x-ins.kpi label="Open leads" :value="$stats['open']" icon="fa-user-group" tone="hero" :href="route('admin.leads.index', ['stage' => 'open'])">
+            <span>{{ $stats['new_month'] }} new this month</span>
+        </x-ins.kpi>
+        <x-ins.kpi label="Pipeline value" :value="inr_short($stats['pipeline'])" icon="fa-indian-rupee-sign" tone="info">
+            <span>expected budgets of open leads</span>
+        </x-ins.kpi>
+        <x-ins.kpi label="Follow-ups today" :value="$stats['today']" icon="fa-calendar-day" :tone="$stats['today'] ? 'warn' : null" :href="route('admin.leads.index', ['follow_up' => 'today'])" />
+        <x-ins.kpi label="Overdue follow-ups" :value="$stats['overdue']" icon="fa-clock" :tone="$stats['overdue'] ? 'neg' : 'pos'" :href="route('admin.leads.index', ['follow_up' => 'overdue'])">
+            <span>{{ $stats['overdue'] ? 'Call these first' : 'All on track' }}</span>
+        </x-ins.kpi>
+        <x-ins.kpi label="Win rate" :value="$stats['win_rate'] === null ? '–' : $stats['win_rate'] . '%'" icon="fa-trophy" tone="pos">
+            <span>converted vs lost</span>
+        </x-ins.kpi>
     </div>
-    <nav aria-label="breadcrumb">
-        <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Home</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Leads</li>
-        </ol>
-    </nav>
-</div>
 
-@if(session('success'))
-    <div class="alert alert-success">
-        {{ session('success') }}
-    </div>
-@endif
-
-{{-- Status Filters --}}
-<div class="table_top_header">
-    <ul class="status_list">
-        <li><a href="{{ route('admin.leads.index') }}" class="{{ !request('status') ? 'active' : '' }}">All ({{ $leads->total() }})</a></li>
-        <li>|</li>
-        <li><a href="{{ request()->fullUrlWithQuery(['status' => 'active']) }}" class="{{ request('status') == 'active' ? 'active' : '' }}">Active</a></li>
-        <li>|</li>
-        <li><a href="{{ request()->fullUrlWithQuery(['status' => 'inactive']) }}" class="{{ request('status') == 'inactive' ? 'active' : '' }}">Inactive</a></li>
-        <li>|</li>
-        <li><a href="{{ route('admin.leads.trash') }}">Trash</a></li>
-    </ul>
-    
-    {{-- Search Form --}}
-    <form method="GET" action="{{ route('admin.leads.index') }}" class="search_bar ps-sm-2 d-flex gap-2">
-        @if(request('status'))
-            <input type="hidden" name="status" value="{{ request('status') }}">
-        @endif
-        <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Leads..">
-        <button type="submit" class="btn">Search</button>
-        @if(request('search'))
-            <a href="{{ route('admin.leads.index') }}" class="btn">Clear</a>
-        @endif
-    </form>
-</div>
-
-{{-- Status Filter Dropdown --}}
-<div class="table_top_header">
-    <form method="GET" action="{{ route('admin.leads.index') }}" class="filter_bar pe-sm-2 d-flex gap-2">
-        @if(request('search'))
-            <input type="hidden" name="search" value="{{ request('search') }}">
-        @endif
-        <select name="status" class="select" onchange="this.form.submit()">
-            <option value="">All Status</option>
-            <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Active Only</option>
-            <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactive Only</option>
-        </select>
-
-        {{-- PROJECT TYPE --}}
-        <select name="lead_status_id" class="select" onchange="this.form.submit()">
-            <option value="">All Lead Status</option>
-            @foreach($leadStatuses as $status)
-                <option value="{{ $status->id }}"
-                    {{ request('lead_status_id') == $status->id ? 'selected' : '' }}>
-                    {{ $status->name }}
-                </option>
-            @endforeach
-        </select>
-
-        {{-- PROJECT TYPE --}}
-        <select name="lead_source_id" class="select" onchange="this.form.submit()">
-            <option value="">All Lead Source</option>
-            @foreach($leadSources as $source)
-                <option value="{{ $source->id }}"
-                    {{ request('lead_source_id') == $source->id ? 'selected' : '' }}>
-                    {{ $source->name }}
-                </option>
-            @endforeach
-        </select>
-
-        {{-- ASSIGNED STAFF --}}
-        <select name="staff_id" class="select" onchange="this.form.submit()">
-            <option value="">All Staff</option>
-            @foreach($staffs as $staff)
-                <option value="{{ $staff->id }}"
-                    {{ request('staff_id') == $staff->id ? 'selected' : '' }}>
-                    {{ $staff->user->name }}
-                </option>
-            @endforeach
-        </select>
-        <button type="submit" class="btn">Filter</button>
-    </form>
-</div>
-
-
-    <table class="data_table">
-        <thead>
-            <tr>
-                <th>Lead ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Phone</th>
-                <th>Source</th>
-                <th>Status</th>
-                <th>Assigned Staff</th>
-                <th>Follow Up</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach($leads as $lead)
-            <tr>
-                <td>{{ $lead->lead_id }}</td>
-                <td>
-                    <p><strong>{{ $lead->name }}</strong></p>
-                    <div class="row_action">
-            <span><a href="{{ route('admin.leads.show', $lead->id) }}">View</a></span>
-            <span>|</span>
-            <span><a href="{{ route('admin.leads.edit', $lead->id) }}">Edit</a></span>
-            <span>|</span>
-            <span><a href="{{ route('admin.leads.status.toggle', $lead->id) }}"
-                class="text-{{ $lead->status == 'active' ? 'success' : 'danger' }}"
-                onclick="
-                        event.preventDefault();
-                        if(confirm('Toggle {{ $lead->status }} to {{ $lead->status == 'active' ? 'Inactive' : 'Active' }}?')) {
-                            document.getElementById('toggle-status-{{ $lead->id }}').submit();
-                        }
-                ">
-                    {{ $lead->status == 'active' ? 'Active' : 'Inactive' }}
-                </a><form id="toggle-status-{{ $lead->id }}"
-                    action="{{ route('admin.leads.status.toggle', $lead->id) }}"
-                    method="POST"
-                    style="display:none;">
-                    @csrf
-                </form></span>
-                                    <span>|</span>
-                                    <span>
-                                        <a href="#" class="text-danger"
-                                        onclick="event.preventDefault(); confirmDelete({{ $lead->id }});">
-                                            Delete
-                                        </a>
-
-                                        <form id="delete-form-{{ $lead->id }}"
-                                            action="{{ route('admin.leads.destroy', $lead->id) }}"
-                                            method="POST"
-                                            style="display:none;">
-                                            @csrf
-                                            @method('DELETE')
-                                        </form>
-                                    </span>
-                                </div>
-                                <button class="toggle_table"><img src="{{ asset('images/chevron-down.svg') }}" alt="Toggle"></button>
-
-                </td>
-                <td>{{ $lead->email }}</td>
-                <td>{{ $lead->phone }}</td>
-                <td>{{ $lead->leadsource->name ?? '-' }}</td>
-                <td>{{ $lead->leadstatus->name ?? '-' }}</td>
-                <td>{{ $lead->staff->user->name ?? '-' }} ({{ $lead->staff->staff_id ?? '' }})</td>
-                <td>{{ $lead->follow_up_date ? \Carbon\Carbon::parse($lead->follow_up_date)->format('d M Y, h:i A') : '-' }}</td>
-            </tr>
+    {{-- Stage tabs --}}
+    <div class="ld-tabs">
+        <a href="{{ route('admin.leads.index', array_diff_key($q, ['stage' => 1, 'page' => 1])) }}" class="{{ empty($q['stage']) ? 'is-on' : '' }}">All <b>{{ $total }}</b></a>
+        <a href="{{ request()->fullUrlWithQuery(['stage' => 'open', 'page' => null]) }}" class="{{ ($q['stage'] ?? '') === 'open' ? 'is-on' : '' }}">Open <b>{{ $openCount }}</b></a>
+        @foreach($stages as $s)
+            <a href="{{ request()->fullUrlWithQuery(['stage' => $s->id, 'page' => null]) }}" class="{{ (string) ($q['stage'] ?? '') === (string) $s->id ? 'is-on' : '' }}" style="--st: {{ $s->colorOr() }}">
+                <i class="dot"></i>{{ $s->name }} <b>{{ $countsByStage[$s->id] ?? 0 }}</b></a>
         @endforeach
-        </tbody>
-    </table>
+    </div>
 
+    {{-- Filters --}}
+    <form method="GET" class="kb-filters">
+        @if(!empty($q['stage']))<input type="hidden" name="stage" value="{{ $q['stage'] }}">@endif
+        <div class="kb-search"><i class="fa-solid fa-magnifying-glass"></i>
+            <input type="search" name="search" value="{{ request('search') }}" placeholder="Name, company, phone, email, city…" aria-label="Search leads"></div>
+        <select name="follow_up" class="select" onchange="this.form.submit()" aria-label="Follow-up">
+            <option value="">Any follow-up</option>
+            @foreach(['overdue' => 'Overdue', 'today' => 'Due today', 'week' => 'Next 7 days', 'none' => 'Not scheduled'] as $k => $l)<option value="{{ $k }}" {{ request('follow_up') === $k ? 'selected' : '' }}>{{ $l }}</option>@endforeach
+        </select>
+        <select name="priority" class="select" onchange="this.form.submit()" aria-label="Priority">
+            <option value="">Any priority</option>
+            @foreach(\App\Models\Lead::PRIORITIES as $k => $l)<option value="{{ $k }}" {{ request('priority') === $k ? 'selected' : '' }}>{{ $l }}</option>@endforeach
+        </select>
+        <select name="lead_source_id" class="select" onchange="this.form.submit()" aria-label="Source">
+            <option value="">All sources</option>
+            @foreach($leadSources as $s)<option value="{{ $s->id }}" {{ request('lead_source_id') == $s->id ? 'selected' : '' }}>{{ $s->name }}</option>@endforeach
+        </select>
+        <select name="staff_id" class="select" onchange="this.form.submit()" aria-label="Owner">
+            <option value="">All owners</option>
+            <option value="none" {{ request('staff_id') === 'none' ? 'selected' : '' }}>Unassigned</option>
+            @foreach($staffs as $s)<option value="{{ $s->id }}" {{ request('staff_id') == $s->id ? 'selected' : '' }}>{{ $s->user->name ?? '' }}</option>@endforeach
+        </select>
+        <select name="sort" class="select" onchange="this.form.submit()" aria-label="Sort">
+            <option value="follow_up" {{ $sort === 'follow_up' ? 'selected' : '' }}>Sort: next follow-up</option>
+            <option value="newest" {{ $sort === 'newest' ? 'selected' : '' }}>Sort: newest</option>
+            <option value="budget" {{ $sort === 'budget' ? 'selected' : '' }}>Sort: biggest budget</option>
+        </select>
+        @if(collect($q)->except(['page', 'sort'])->filter()->isNotEmpty())<a href="{{ route('admin.leads.index') }}" class="ins-btn" style="height:34px"><i class="fa-solid fa-xmark"></i> Clear</a>@endif
+    </form>
+
+    <x-ins.panel flush>
+        <div class="ins-table-wrap">
+            <table class="ins-table ld-table" id="leads-table" data-export="leads">
+                <thead><tr><th>Lead</th><th>Contact</th><th>Requirement</th><th class="num">Budget</th><th>Stage</th><th>Owner</th><th>Next follow-up</th><th class="num">Activity</th></tr></thead>
+                <tbody>
+                    @forelse($leads as $lead)
+                        @php
+                            $st = $lead->leadStatus;
+                            $over = $lead->isFollowUpOverdue();
+                            [$pi, $pc] = $prioIcon[$lead->priority] ?? ['fa-circle', 'var(--ins-muted)'];
+                        @endphp
+                        <tr data-href="{{ route('leads.show', $lead) }}" class="{{ ($st->is_lost ?? false) ? 'is-lost' : '' }}">
+                            <td class="name">
+                                <a href="{{ route('leads.show', $lead) }}"><i class="fa-solid {{ $pi }}" style="color:{{ $pc }};font-size:11px;margin-right:4px" title="{{ ucfirst($lead->priority) }} lead"></i>{{ $lead->name }}</a>
+                                <small>{{ $lead->lead_id }}{{ $lead->company_name ? ' · ' . $lead->company_name : '' }}{{ $lead->city ? ' · ' . $lead->city : '' }}</small>
+                            </td>
+                            <td style="white-space:nowrap">
+                                @if($lead->phone)<a href="tel:{{ $lead->phone }}" onclick="event.stopPropagation()">{{ $lead->phone }}</a>@endif
+                                @if($lead->email)<br><small class="text-muted">{{ $lead->email }}</small>@endif
+                            </td>
+                            <td>{{ $lead->lead_type ?: '-' }}
+                                @if($lead->property_type || $lead->area_sqft)<br><small class="text-muted">{{ $lead->property_type }}{{ $lead->area_sqft ? ' · ' . number_format($lead->area_sqft) . ' sq ft' : '' }}</small>@endif
+                            </td>
+                            <td class="num strong" data-value="{{ $lead->budgetValue() }}">{{ $lead->budgetValue() ? inr_short($lead->budgetValue()) : '-' }}</td>
+                            <td>
+                                <span class="ld-stage" style="--st: {{ $st?->colorOr() ?? '#6f6a64' }}">{{ $st->name ?? '-' }}</span>
+                                @if($lead->converted_at)<br><small class="ins-pos"><i class="fa-solid fa-trophy"></i> {{ ucfirst($lead->converted_type) }}</small>
+                                @elseif($lead->lost_reason)<br><small class="text-muted">{{ $lead->lost_reason }}</small>@endif
+                            </td>
+                            <td>{{ $lead->staff->user->name ?? '' }}@unless($lead->staff)<span class="text-muted">Unassigned</span>@endunless</td>
+                            <td class="{{ $over ? 'ins-neg' : '' }}" style="white-space:nowrap;font-weight:{{ $over ? 700 : 500 }}">
+                                @if($lead->follow_up_date && !$lead->isClosed())
+                                    {{ $lead->follow_up_date->isToday() ? 'Today' : ($lead->follow_up_date->isTomorrow() ? 'Tomorrow' : $lead->follow_up_date->format('d M')) }}
+                                    <small class="d-block {{ $over ? '' : 'text-muted' }}">{{ $over ? 'overdue · ' : '' }}{{ $lead->follow_up_date->format('h:i A') }}</small>
+                                @else<span class="text-muted">-</span>@endif
+                            </td>
+                            <td class="num">
+                                <span title="Calls, visits and notes logged">{{ $lead->touchpoints }} <i class="fa-regular fa-comments" style="font-size:11px"></i></span>
+                                <small class="d-block text-muted">{{ $lead->last_contacted_at ? $lead->last_contacted_at->diffForHumans(null, true) . ' ago' : 'not contacted' }}</small>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="8"><div class="ins-empty"><i class="fa-regular fa-user" style="color:var(--ins-muted)"></i><strong>No leads match</strong>Try clearing the filters.</div></td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-ins.panel>
+    <div class="pagination_wrap">{{ $leads->links() }}</div>
+</x-ins.page>
 @endsection
+
+@push('scripts')
+<script>
+// Whole row opens the lead (links inside still work normally)
+document.querySelectorAll('.ld-table tbody tr[data-href]').forEach(function (tr) {
+    tr.style.cursor = 'pointer';
+    tr.addEventListener('click', function (e) { if (!e.target.closest('a, button')) location.href = tr.dataset.href; });
+});
+</script>
+@endpush

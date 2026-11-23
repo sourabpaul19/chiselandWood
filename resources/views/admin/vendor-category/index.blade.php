@@ -4,12 +4,12 @@
 
 <div class="section_header">
     <div class="d-flex align-items-center mb-2 justify-content-between">
-        <h4>Vendor Category Management</h4>
+        <h4>Contractor Category Management</h4>
     </div>
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ route('admin.dashboard') }}">Dashboard</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Vendor Category Management</li>
+            <li class="breadcrumb-item active" aria-current="page">Contractor Category Management</li>
         </ol>
     </nav>
 </div>
@@ -28,7 +28,7 @@
 
             <div class="form_group mb-3">
                 <label class="form-label">Name</label>
-                <input type="text" name="name" class="textbox w-100" placeholder="Vendor Category" value="{{ old('name', $category->name ?? '') }}">
+                <input type="text" name="name" class="textbox w-100" placeholder="Contractor Category" value="{{ old('name', $category->name ?? '') }}">
             </div>
             <div class="form_group mb-3">
                 <label class="form-label">Status</label><br/>
@@ -70,7 +70,7 @@
                 @if(request('status'))
                     <input type="hidden" name="status" value="{{ request('status') }}">
                 @endif
-                <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Vendor Category..">
+                <input type="search" name="search" class="textbox" value="{{ request('search') }}" placeholder="Search Contractor Category..">
                 <button type="submit" class="btn">Search</button>
                 @if(request('search'))
                     <a href="{{ route('admin.vendor-category.index') }}" class="btn">Clear</a>
@@ -153,6 +153,7 @@
                 @endforeach
             </tbody>
         </table>
+    <div class="pagination_wrap">{{ $categories->withQueryString()->links() }}</div>
     </div>
 </div>
 @endsection

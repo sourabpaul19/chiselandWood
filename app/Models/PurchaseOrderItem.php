@@ -26,12 +26,21 @@ class PurchaseOrderItem extends Model
         'cgst',
         'sgst',
         'igst',
+        // C&W OS
+        'indent_item_id',
     ];
 
     public function inventoryItem()
     {
         return $this->belongsTo(InventoryItem::class);
     }
+
+    // Short alias used by PurchaseOrderController@show and the goods receipt screens.
+    public function item()
+    {
+        return $this->belongsTo(InventoryItem::class, 'inventory_item_id');
+    }
+
     public function purchaseOrder()
     {
         return $this->belongsTo(PurchaseOrder::class);

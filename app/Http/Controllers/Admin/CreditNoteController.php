@@ -447,12 +447,8 @@ class CreditNoteController extends Controller
 
             $client = Client::findOrFail($request->client_id);
 
-            $companyState = strtolower(config('app.company_state', 'wb'));
-            $clientState  = strtolower($client->client_state);
-
-            $gstType = ($companyState === $clientState)
-                ? 'cgst_sgst'
-                : 'igst';
+            // A credit note always reverses tax the same way the original invoice charged it.
+            $gstType = $invoice->gst_type ?: gst_type_for($client->client_state);
 
             $subtotal = 0;
             $taxableAmount = 0;
@@ -469,6 +465,9 @@ class CreditNoteController extends Controller
                 'gst_type'       => $gstType,
                 'status'         => 'active',
                 'locked'         => true,
+                // Required columns; real totals are written after the items loop.
+                'subtotal'       => 0,
+                'grand_total'    => 0,
             ]);
 
             foreach ($request->items as $row) {
@@ -533,12 +532,15 @@ class CreditNoteController extends Controller
 
                 $item->increment('stocks', $qty);
 
+                // Returned goods go back into FIFO stock at the cost they were sold at.
                 InventoryBatch::create([
-                    'inventory_item_id' => $item->id,
-                    'qty_remaining'     => $qty,
-                    'unit_cost'         => $fifoUnitCost,
-                    'source_type'       => 'credit_note',
-                    'source_id'         => $creditNote->id,
+                    'inventory_item_id'  => $item->id,
+                    'quantity'           => $qty,
+                    'remaining_quantity' => $qty,
+                    'unit_cost'          => $fifoUnitCost,
+                    'selling_price'      => $invoiceItem->unit_price,
+                    'reference_type'     => 'credit_note',
+                    'reference_id'       => $creditNote->id,
                 ]);
 
                 StockTransaction::create([
@@ -680,7 +682,7 @@ class CreditNoteController extends Controller
     public function downloadPdf(CreditNote $creditNote)
     {
         $pdf = Pdf::loadView('admin.credit-notes.pdf', compact('creditNote'));
-        return $pdf->download('CreditNote-' . $creditNote->credit_note_no . '.pdf');
+        return $pdf->download('CreditNote-' . file_safe($creditNote->credit_note_no) . '.pdf');
     }
 
 

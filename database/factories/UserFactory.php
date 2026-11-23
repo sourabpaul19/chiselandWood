@@ -29,6 +29,9 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => 'admin',               // C&W OS: back-office user (portal roles: client, vendor, staff, dealer, architect, contractor)
+            'status' => 'active',
+            'must_change_password' => false,
         ];
     }
 

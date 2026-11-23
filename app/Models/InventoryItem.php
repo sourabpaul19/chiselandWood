@@ -7,11 +7,13 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class InventoryItem extends Model
 {
+    use \App\Models\Concerns\Auditable;
     //
     use SoftDeletes;
 
 
     protected $fillable = [
+        'inventory_category_id', 'is_catalogue', 'image_path', 'spec_path',
         'unit_id',
         'brand_id',
         'vendor_id',
@@ -25,8 +27,26 @@ class InventoryItem extends Model
         'status',
         'gst_rate',
         'discount_type',
-        'discount_value'
+        'discount_value',
+        // C&W OS
+        'hsn_code', 'standard_rate', 'max_stock', 'reorder_point', 'lead_time_days', 'warranty_months', 'batch_tracking', 'barcode',
     ];
+
+    public function warehouseStock() { return $this->hasMany(WarehouseStock::class); }
+    public function ledger() { return $this->hasMany(StockLedger::class)->latest('posted_at')->latest('id'); }
+
+    /** Qty at one warehouse. */
+    public function stockAt(int $warehouseId): float
+    {
+        return (float) WarehouseStock::where('warehouse_id', $warehouseId)->where('inventory_item_id', $this->id)->value('quantity');
+    }
+
+    /** Allowed wastage % from its categories (highest set). */
+    public function allowedWastagePct(): ?float
+    {
+        $v = $this->categories()->whereNotNull('allowed_wastage_pct')->max('allowed_wastage_pct');
+        return $v === null ? null : (float) $v;
+    }
 
 
     // public function category()
@@ -107,5 +127,14 @@ class InventoryItem extends Model
     public function vendor()
     {
         return $this->belongsTo(InventoryVendor::class);
+    }
+
+    public function category() { return $this->belongsTo(InventoryCategory::class, 'inventory_category_id'); }
+
+    /** Stock that can be sold: experience centre + central warehouse. */
+    public function sellableStock(): float
+    {
+        return round((float) WarehouseStock::where('inventory_item_id', $this->id)
+            ->whereIn('warehouse_id', Warehouse::whereIn('type', ['experience_centre', 'warehouse'])->pluck('id'))->sum('quantity'), 2);
     }
 }

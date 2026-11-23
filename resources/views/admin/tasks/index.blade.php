@@ -13,7 +13,7 @@
             <a href="{{ route('admin.tasks.calendar') }}" class="btn">
                 Calendar View
             </a>
-            <a href="{{ route('admin.tasks.create') }}" class="btn ms-auto">Add New Task</a>
+            <a href="{{ route('admin.tasks.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Task</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -125,7 +125,13 @@
             <tr>
                 <td><strong>{{ $task->task_id }}</strong></td>
                 <td>
-                    <p><strong>{{ $task->title }}</strong></p>
+                    <p>
+                        <a href="{{ route('tasks.show', $task->id) }}" style="color:var(--cw-ink)"><strong>{{ $task->title }}</strong></a>
+                        @if(!empty($unread[$task->id]))<span class="portal-badge" style="margin-left:4px" title="New messages">{{ $unread[$task->id] }}</span>@endif
+                        @if($task->client_visible)<i class="fa-solid fa-user" style="font-size:10px;color:var(--cw-info);margin-left:4px" title="Shared with client"></i>@endif
+                        @if($task->vendor_visible)<i class="fa-solid fa-helmet-safety" style="font-size:10px;color:var(--cw-warn);margin-left:2px" title="Shared with vendors"></i>@endif
+                    </p>
+                    <div class="ins-bar" style="max-width:180px;margin-top:4px"><div class="ins-bar-track" style="height:5px"><div class="ins-bar-fill {{ $task->progress >= 100 ? 'is-pos' : '' }}" style="width:{{ $task->progress }}%"></div></div><span class="ins-bar-val" style="font-size:11px;min-width:30px">{{ $task->progress }}%</span></div>
                     <div class="row_action">
             <span><a href="{{ route('admin.tasks.show', $task->id) }}">View</a></span>
             <span>|</span>
@@ -219,5 +225,6 @@
         @endforelse
     </tbody>
 </table>
+    <div class="pagination_wrap">{{ $tasks->withQueryString()->links() }}</div>
 
 @endsection

@@ -113,7 +113,7 @@ class ProjectController extends Controller
 
             if ($request->hasFile('design_file')) {
                 $designPath = $request->file('design_file')
-                    ->store('projects/designs', 'public');
+                    ->store('projects/designs', 'secure');
             }
 
             $project = Project::create([
@@ -178,11 +178,11 @@ class ProjectController extends Controller
 
         if ($request->hasFile('design_file')) {
             if ($project->design_file) {
-                Storage::disk('public')->delete($project->design_file);
+                Storage::disk('secure')->delete($project->design_file);
             }
 
             $project->design_file = $request->file('design_file')
-                ->store('projects/designs', 'public');
+                ->store('projects/designs', 'secure');
         }
 
         $project->update(
@@ -214,10 +214,74 @@ class ProjectController extends Controller
             'client.user',
             'type',
             'projectStatus',
-            'staffs.user'
+            'staffs.user',
+            'wbs.costCode',
+            'wbs.owner',
+            'contract', 'projectManager', 'projectDirector', 'milestones', 'variations', 'procurementPlan.wbs',
         ]);
+        $metrics = \App\Services\ProjectMetrics::for($project);
+        [$ragSuggested, $ragReasons] = $project->suggestedRag($metrics);
 
-        return view('admin.projects.show', compact('project'));
+        // Budget vs committed (purchase orders) vs spent (expenses) per WBS line
+        $spent = \Illuminate\Support\Facades\DB::table('expenses')->where('project_id', $project->id)->where('approval_status', '!=', 'rejected')
+            ->selectRaw('wbs_id, SUM(amount) amt')->groupBy('wbs_id')->pluck('amt', 'wbs_id');
+        $committed = \Illuminate\Support\Facades\DB::table('purchase_orders')->where('project_id', $project->id)->where('status', '!=', 'cancelled')
+            ->selectRaw('wbs_id, SUM(total_amount) amt')->groupBy('wbs_id')->pluck('amt', 'wbs_id');
+        $pendingApprovals = \App\Models\ApprovalRequest::where('status', 'pending')->where(function ($q) use ($project) {
+            $q->where(fn ($w) => $w->where('document_type', 'expense')->whereIn('document_id', \App\Models\Expense::where('project_id', $project->id)->select('id')))
+              ->orWhere(fn ($w) => $w->where('document_type', 'purchase_order')->whereIn('document_id', \App\Models\PurchaseOrder::where('project_id', $project->id)->select('id')));
+        })->count();
+
+        return view('admin.projects.show', [
+            'project' => $project,
+            'spent' => $spent,
+            'committed' => $committed,
+            'pendingApprovals' => $pendingApprovals,
+            'templates' => \App\Models\WbsTemplate::withCount('items')->orderByDesc('is_default')->orderBy('name')->get(),
+            'suggestedTemplate' => \App\Models\WbsTemplate::forProject($project),
+            'costCodes' => \App\Models\CostCode::options(),
+            'owners' => \App\Models\User::where('status', 'active')->whereIn('role', ['admin', 'staff'])->orderBy('name')->get(['id', 'name']),
+            'metrics' => $metrics,
+            'ragSuggested' => $ragSuggested,
+            'ragReasons' => $ragReasons,
+            'managers' => \App\Models\User::where('role', 'admin')->where('status', 'active')->orderBy('name')->get(['id', 'name']),
+            'alerts' => $project->contract_id ? \App\Services\ContractAlerts::all($project->contract_id) : collect(),
+        ]);
+    }
+
+    /** Manual RAG (blueprint §22) with a reason; "auto" clears it back to the system suggestion. */
+    public function updateRag(Request $request, Project $project)
+    {
+        $data = $request->validate(['rag_status' => 'required|in:auto,green,amber,red', 'rag_reason' => 'nullable|required_if:rag_status,amber,red|string|max:500'],
+            ['rag_reason.required_if' => 'Say what the risk is and what is being done about it.']);
+        $auto = $data['rag_status'] === 'auto';
+        $project->update(['rag_status' => $auto ? null : $data['rag_status'], 'rag_reason' => $auto ? null : ($data['rag_reason'] ?? null),
+            'rag_updated_at' => now(), 'rag_updated_by' => auth()->id()]);
+
+        return redirect()->route('admin.projects.show', $project)->with('success', $auto ? 'Status follows the numbers again.' : 'Status set to ' . strtoupper($data['rag_status']) . '.');
+    }
+
+    /** Project-master fields (blueprint §21) not on the basic project form. */
+    public function updateMaster(Request $request, Project $project)
+    {
+        $data = $request->validate([
+            'project_manager_id' => 'nullable|exists:users,id',
+            'project_director_id' => 'nullable|exists:users,id',
+            'sector' => ['nullable', \Illuminate\Validation\Rule::in(\App\Models\Lead::SECTORS)],
+            'revised_end_date' => 'nullable|date',
+            'risk_level' => 'nullable|in:low,medium,high',
+            'contract_value' => 'nullable|numeric|min:0',
+            'retention_pct' => 'nullable|numeric|min:0|max:25',
+            'advance_pct' => 'nullable|numeric|min:0|max:100',
+            'expected_margin_pct' => 'nullable|numeric|min:-100|max:100',
+            'payment_terms' => 'nullable|string|max:500',
+        ]);
+        if ($project->contract_id) {
+            unset($data['contract_value']); // comes from the contract
+        }
+        $project->update($data);
+
+        return redirect()->route('admin.projects.show', $project)->with('success', 'Project details saved.');
     }
 
     /* =========================
@@ -249,7 +313,7 @@ class ProjectController extends Controller
         $project = Project::onlyTrashed()->findOrFail($id);
 
         if ($project->design_file) {
-            Storage::disk('public')->delete($project->design_file);
+            Storage::disk('secure')->delete($project->design_file);
         }
 
         $project->staffs()->detach();

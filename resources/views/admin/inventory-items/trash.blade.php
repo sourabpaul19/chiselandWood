@@ -5,7 +5,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Trash Items</h4>
         <div class="action_area">
-            <a href="{{ route('admin.inventory-items.create') }}" class="btn ms-auto">Add New Items</a>
+            <a href="{{ route('admin.inventory-items.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Items</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">

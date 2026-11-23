@@ -127,9 +127,9 @@
                     
                     <div class="col-md-4">
                         <div class="form_group">
-                            <label class="form-label">Vendor</label>
+                            <label class="form-label">Supplier</label>
                             <select name="vendor_id" class="textbox w-100">
-                                <option value="">Select Vendor</option>
+                                <option value="">Select Supplier</option>
                                 @foreach($vendors as $vendor)
                                     <option value="{{ $vendor->id }}">
                                         {{ $vendor->user->name }}

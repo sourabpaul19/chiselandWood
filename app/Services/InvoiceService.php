@@ -11,8 +11,11 @@ class InvoiceService
     {
         // ================= SERVICE INVOICE =================
         if ($invoice instanceof ServiceInvoice) {
+            $invoice->recalcInvoiceStatus(); // counts TDS, advance adjusted and retention held
 
-            $paymentTotal = $invoice->payments()->sum('amount');
+            return;
+
+            $paymentTotal = (float) $invoice->payments()->sum('amount') + (float) $invoice->payments()->sum('tds_amount');
 
             $due = $invoice->grand_total - $paymentTotal;
 
@@ -43,7 +46,7 @@ class InvoiceService
                 ->where('status','active')
                 ->sum('grand_total');
 
-            $paymentTotal = $invoice->payments()->sum('amount');
+            $paymentTotal = (float) $invoice->payments()->sum('amount') + (float) $invoice->payments()->sum('tds_amount');
 
             $due = $invoice->grand_total - $creditTotal - $paymentTotal;
 

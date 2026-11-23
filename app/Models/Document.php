@@ -9,7 +9,7 @@ class Document extends Model
 {
     protected $fillable = [
         'project_id',
-        'client_id',
+        'user_id',
         'title',
         'file_path',
         'is_signed',
@@ -23,4 +23,10 @@ class Document extends Model
     public function client() {
         return $this->belongsTo(User::class, 'client_id');
     }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
 }

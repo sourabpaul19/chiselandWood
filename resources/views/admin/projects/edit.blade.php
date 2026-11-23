@@ -131,7 +131,7 @@
                                id="start_date"
                                name="start_date"
                                class="textbox w-100"
-                               value="{{ old('start_date', $project->start_date) }}">
+                               value="{{ old('start_date', $project->start_date?->format('Y-m-d')) }}">
                                </div>
                     </div>
 
@@ -142,7 +142,7 @@
                                id="estimated_end_date"
                                name="estimated_end_date"
                                class="textbox w-100"
-                               value="{{ old('estimated_end_date', $project->estimated_end_date) }}">
+                               value="{{ old('estimated_end_date', $project->estimated_end_date?->format('Y-m-d')) }}">
                                </div>
                     </div>
 
@@ -153,7 +153,7 @@
                                id="actual_end_date"
                                name="actual_end_date"
                                class="textbox w-100"
-                               value="{{ old('actual_end_date', $project->actual_end_date) }}">
+                               value="{{ old('actual_end_date', $project->actual_end_date?->format('Y-m-d')) }}">
                                </div>
                     </div>
 
@@ -241,7 +241,7 @@
                             <label class="form-label">Current file</label><br/>
                             @if($project->design_file)
                             <p>
-                                <a href="{{ asset('storage/projects/'.$project->design_file) }}"
+                                <a href="{{ secure_file_url($project->design_file) }}"
                                    target="_blank"
                                    class="btn text-info">
                                     View Current Document

@@ -1,0 +1,20 @@
+{
+  "name": "C&W OS - Chisel & Wood",
+  "short_name": "C&W OS",
+  "description": "Chisel & Wood operating system: projects, site, sales, retail and partner portals.",
+  "start_url": "dashboard",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbf8f5",
+  "theme_color": "#8a5a3b",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New sale (POS)", "url": "admin/retail/pos", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Site diary", "url": "site", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

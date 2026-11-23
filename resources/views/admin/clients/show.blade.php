@@ -34,6 +34,14 @@
                         <th>Name</th>
                         <td>{{ $client->name }}</td>
                     </tr>
+                    @php $sourceLead = $client->client ? \App\Models\Lead::where('converted_type', 'client')->where('converted_id', $client->client->id)->first() : null; @endphp
+                    @if($sourceLead)
+                        <tr>
+                            <th>Came from</th>
+                            <td><a href="{{ route('leads.show', $sourceLead->id) }}">Lead {{ $sourceLead->lead_id }}</a>
+                                <span class="text-muted">· converted {{ $sourceLead->converted_at?->format('d M Y') }} · source {{ $sourceLead->leadSource->name ?? '-' }}</span></td>
+                        </tr>
+                    @endif
                     <tr>
                         <th>Email</th>
                         <td>{{ $client->email }}</td>
@@ -51,6 +59,14 @@
                         <td>{{ $client->client?->address ?? '-' }}</td>
                     </tr>
                     <tr>
+                        <th>GSTIN</th>
+                        <td>{{ $client->client?->gstin ?: '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Aadhaar Number</th>
+                        <td>{{ $client->client?->masked_aadhaar ?? '-' }}</td>
+                    </tr>
+                    <tr>
                         <th>Social Media</th>
                         <td>{{ $client->client?->social_media ?? '-' }}</td>
                     </tr>
@@ -60,7 +76,14 @@
                     </tr>
                     <tr>
                         <th>Projects</th>
-                        <td>{{ $client->client?->projects ?? '-' }}</td>
+                        <td>
+                            @forelse($client->client?->projects ?? [] as $project)
+                                <a href="{{ route('admin.projects.show', $project->id) }}">{{ $project->name }}</a>
+                                <span class="text-muted" style="font-size:12px">· {{ $project->project_id }}</span>@if(!$loop->last)<br>@endif
+                            @empty
+                                -
+                            @endforelse
+                        </td>
                     </tr>
                     <tr>
                         <th>Budget Range</th>
@@ -74,7 +97,7 @@
                         <th>Document</th>
                         <td>
                             @if($client->client?->document)
-                                <a href="{{ asset('storage/'.$client->client?->document) }}" target="_blank">
+                                <a href="{{ secure_file_url($client->client?->document) }}" target="_blank">
                                     View Document
                                 </a>
                             @else
@@ -133,5 +156,9 @@
         </div>
     </div>
 </div>
+
+@if($client->client)
+    @include('admin.clients._crm', ['profile' => $client->client->load(['contacts', 'sites', 'relationshipOwner'])])
+@endif
 
 @endsection

@@ -6,7 +6,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>Purchase Orders</h4>
         <div class="action_area">
-            <a href="{{ route('admin.purchase-orders.create') }}" class="btn ms-auto">Create PO</a>
+            <a href="{{ route('admin.purchase-orders.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Create PO</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -22,6 +22,9 @@
         {{ session('success') }}
     </div>
 @endif
+@if(session('error'))
+    <div class="alert alert-danger">{{ session('error') }}</div>
+@endif
 
 
 
@@ -29,7 +32,7 @@
     <thead>
         <tr>
             <th>PO Number</th>
-            <th>Vendor</th>
+            <th>Supplier</th>
             <th>Order Date</th>
             <th>Status</th>
             <th>Total</th>
@@ -40,15 +43,24 @@
         @foreach($orders as $order)
         <tr>
             <td>{{ $order->po_number }}</td>
-            <td>{{ $order->vendor->user->name }}</td>
-            <td>{{ $order->status }}</td>
-            <td>{{ $order->order_date }}</td>
-            <td>{{ $order->total_amount }}</td>
+            <td>{{ $order->vendor->user->name ?? '-' }}</td>
+            <td>{{ \Carbon\Carbon::parse($order->order_date)->format('d-m-Y') }}</td>
             <td>
-                @if($order->status == 'draft')
-                    <a class="btn bg-success border-success text-light" href="{{ route('admin.purchase-orders.approve', $order->id) }}">
-                        Approve
-                    </a>
+                {{ ucwords(str_replace('_', ' ', $order->status)) }}
+                @php $req = $requests[$order->id] ?? null; @endphp
+                @if($order->status === 'draft' && $req)
+                    <br><span class="os-pill is-{{ $req->status }}">
+                        {{ $req->status === 'pending' ? 'Awaiting ' . ($req->currentStep()['label'] ?? 'approval') : ucfirst($req->status) }}
+                    </span>
+                @endif
+            </td>
+            <td>{{ number_format($order->total_amount, 2) }}</td>
+            <td>
+                <a href="{{ route('admin.purchase-orders.show', $order->id) }}" class="btn btn-sm btn-info">View</a>
+                @if($order->status == 'draft' && (!$req || in_array($req->status, ['rejected', 'cancelled'])))
+                    <form method="POST" action="{{ route('admin.purchase-orders.submit', $order->id) }}" class="d-inline">@csrf
+                        <button class="btn bg-success border-success text-light">Send for approval</button>
+                    </form>
                 @endif
             </td>
         </tr>

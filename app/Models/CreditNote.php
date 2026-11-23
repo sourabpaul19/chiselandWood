@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class CreditNote extends Model
 {
+    use \App\Models\Concerns\BelongsToCompany, \App\Models\Concerns\Auditable;
     //
     protected $fillable = [
         'credit_note_no','invoice_id','client_id','credit_date',

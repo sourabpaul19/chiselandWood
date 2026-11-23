@@ -45,7 +45,7 @@ class ProjectCommentController extends Controller
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
-                $path = $image->store('comment-images', 'public');
+                $path = $image->store('comment-images', 'secure');
                 ProjectCommentImage::create([
                     'project_comment_id' => $comment->id,
                     'image' => $path
@@ -70,7 +70,7 @@ class ProjectCommentController extends Controller
 
         if ($request->hasFile('images')) {
             foreach ($request->file('images') as $image) {
-                $path = $image->store('comment-images', 'public');
+                $path = $image->store('comment-images', 'secure');
                 ProjectCommentImage::create([
                     'project_comment_id' => $comment->id,
                     'image' => $path
@@ -87,7 +87,7 @@ class ProjectCommentController extends Controller
         $comment = ProjectComment::findOrFail($id);
 
         foreach ($comment->images as $img) {
-            \Storage::disk('public')->delete($img->image);
+            \Storage::disk('secure')->delete($img->image);
         }
 
         $comment->delete();

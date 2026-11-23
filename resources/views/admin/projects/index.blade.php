@@ -5,7 +5,7 @@
     <div class="d-flex align-items-center mb-2 justify-content-between">
         <h4>All Projects</h4>
         <div class="action_area">
-            <a href="{{ route('admin.projects.create') }}" class="btn ms-auto">Add New Project</a>
+            <a href="{{ route('admin.projects.create') }}" class="btn btn-theme ms-auto"><i class="fa-solid fa-plus" style="font-size:11px"></i> Add New Project</a>
         </div>
     </div>
     <nav aria-label="breadcrumb">
@@ -186,6 +186,8 @@
                 <span class="badge bg-secondary">
                     {{ $project->projectStatus?->name ?? '-' }}
                 </span>
+                @php $rag = $project->rag(); @endphp
+                <span title="{{ $project->rag_status ? 'Set by a manager' : 'From the numbers' }}{{ $project->rag_reason ? ': ' . $project->rag_reason : '' }}" class="os-pill is-{{ ['green' => 'pos', 'amber' => 'warn', 'red' => 'neg'][$rag] }} ms-1">{{ strtoupper($rag) }}</span>
             </td>
 
             <td style="width:140px">

@@ -35,7 +35,7 @@
                         <th>#</th>
                         <th>Receipt No</th>
                         <th>Purchase Order</th>
-                        <th>Vendor</th>
+                        <th>Supplier</th>
                         <th>Date</th>
                         <th>Total Items</th>
                         <th>Created By</th>
@@ -66,20 +66,7 @@
                             <td>
                                 <a href="{{ route('admin.purchase-receipts.show', $receipt->id) }}"
                                    class="btn btn-sm btn-info">View</a>
-
-                                <a href="{{ route('admin.purchase-receipts.edit', $receipt->id) }}"
-                                   class="btn btn-sm btn-warning">Edit</a>
-
-                                <form action="{{ route('admin.purchase-receipts.destroy', $receipt->id) }}"
-                                      method="POST"
-                                      style="display:inline-block;">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button class="btn text-danger"
-                                            onclick="return confirm('Delete this receipt?')">
-                                        Delete
-                                    </button>
-                                </form>
+                                {{-- Receipts are stock/FIFO records: they are not edited or deleted once posted. --}}
                             </td>
                         </tr>
                     @empty

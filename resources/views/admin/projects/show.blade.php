@@ -1,5 +1,6 @@
 @extends('layouts.admin')
 
+@section('title', $project->name)
 @section('content')
 
 <div class="section_header">
@@ -15,6 +16,8 @@
         </ol>
     </nav>
 </div>
+
+@include('admin.projects._dashboard')
 
 <div class="row">
     <!-- LEFT -->
@@ -122,7 +125,7 @@
                         <th>Document</th>
                         <td>
                             @if($project->design_file)
-                                <a href="{{ asset('storage/'.$project->design_file) }}" target="_blank">
+                                <a href="{{ secure_file_url($project->design_file) }}" target="_blank">
                                     View Document
                                 </a>
                             @else
@@ -173,13 +176,28 @@
                                                     @csrf
                                                     @method('DELETE')
                                                 </form>
+                    @if(\App\Support\SiteAccess::can(auth()->user(), $project, 'site.view') || \App\Support\SiteAccess::can(auth()->user(), $project, 'quality.view'))
+                        <a href="{{ route('site.hub', $project) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-helmet-safety"></i> Site</a>
+                    @endif
+                    @if(auth()->user()->hasPermission('subcontract.view'))
+                        <a href="{{ route('admin.work-orders.index', ['project' => $project->id]) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-file-contract"></i> Work orders</a>
+                    @endif
+                    @if(auth()->user()->hasPermission('controls.view'))
+                        <a href="{{ route('admin.project-pl.show', $project) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-scale-balanced"></i> P&amp;L &amp; cost</a>
+                    @endif
+                    @if(auth()->user()->hasPermission('design.view'))
+                        <a href="{{ route('admin.drawings.index', ['project' => $project->id]) }}" class="btn btn-outline-secondary"><i class="fa-solid fa-compass-drafting"></i> Drawings</a>
+                    @endif
                     <a href="{{ route('admin.projects.edit', $project->id) }}" class="btn btn-theme">
-                        Edit Client
+                        Edit project
                     </a>
                 </div>
             </div>
         </div>
     </div>
 </div>
+
+@include('admin.projects._wbs')
+@include('admin.projects._commercial')
 
 @endsection
