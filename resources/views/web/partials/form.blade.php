@@ -24,7 +24,7 @@
         <input id="{{ $id }}-name" name="name" required autocomplete="name" value="{{ $mine ? old('name') : '' }}">
         @if($e = $err('name'))<div class="err">{{ $e }}</div>@endif
     </div>
-    <div class="row">
+    <div class="row2">
         <div class="field {{ $err('phone') ? 'has-err' : '' }}">
             <label for="{{ $id }}-phone">Phone</label>
             <input id="{{ $id }}-phone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" value="{{ $mine ? old('phone') : '' }}">
@@ -37,7 +37,7 @@
         </div>
     </div>
     @if($city ?? true)
-    <div class="row">
+    <div class="row2">
         <div class="field"><label for="{{ $id }}-city">City</label><input id="{{ $id }}-city" name="city" autocomplete="address-level2" value="{{ $mine ? old('city') : '' }}"></div>
         <div class="field {{ $err('pincode') ? 'has-err' : '' }}"><label for="{{ $id }}-pin">Pincode</label><input id="{{ $id }}-pin" name="pincode" inputmode="numeric" maxlength="6" autocomplete="postal-code" value="{{ $mine ? old('pincode') : '' }}">
             @if($e = $err('pincode'))<div class="err">{{ $e }}</div>@endif</div>
@@ -46,7 +46,7 @@
     @if($message ?? false)
     <div class="field"><label for="{{ $id }}-msg">{{ $messageLabel ?? 'How can we help?' }}</label><textarea id="{{ $id }}-msg" name="message" maxlength="2000">{{ $mine ? old('message') : '' }}</textarea></div>
     @endif
-    <button class="btn btn-primary btn-block" type="submit">{{ $button ?? 'Send' }} <i class="fa-solid fa-arrow-right"></i></button>
+    <button class="btn btn-gold btn-block" type="submit">{{ $button ?? 'Send' }} <i class="arr fa-solid fa-arrow-right"></i></button>
     <p class="form-note">By sending this you agree to be contacted about your enquiry. See our <a href="{{ route('web.privacy-policy') }}">privacy policy</a>.</p>
 </form>
 @endif

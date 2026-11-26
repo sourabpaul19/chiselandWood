@@ -1,53 +1,75 @@
 @extends('web.layout')
+@php
+    use App\Support\Website;
+    $blocks = Website::blocks('about_page');
+    $fallback = ['design.jpg', 'furniture.jpg', 'materials.jpg', 'handover.jpg'];
+@endphp
 @section('title', 'About us')
-@section('description', 'Chisel & Wood weaves aesthetics with function - an interior design studio and furniture house that designs, makes and installs complete interiors.')
+@section('description', $blocks[0]['text'] ?? 'Chisel & Wood - interior designers and furniture manufacturers.')
 
 @section('content')
-<section class="page-hero has-img">
-    <img src="{{ asset('build/assets/images/site/hero-2.jpg') }}" alt="">
-    <div class="wrap">
-        <div class="crumbs"><a href="{{ route('home') }}">Home</a> / About us</div>
-        <span class="eyebrow">About Chisel &amp; Wood</span>
-        <h1>Weaving aesthetics with function</h1>
-        <p class="lead">We transform living spaces in a way that leaves you in awe - and upgrades the way you live every day.</p>
-    </div>
-</section>
+@include('web.partials.banner', ['title' => 'About us', 'text' => Website::blocks('tagline.sub'), 'image' => asset('build/assets/images/site/hero-2.jpg')])
 
+{{-- who we are / what we do / why us / vision --}}
+@if($blocks)
 <section class="section">
-    <div class="wrap split">
-        <div class="reveal">
-            <span class="eyebrow">Who we are</span>
-            <h2>A design studio and a furniture house, under one roof</h2>
-            <p class="lead">Interior design is about weaving aesthetics with functionality - an art our designers have mastered. We create inviting spaces that reflect your personality, then build them with our own teams.</p>
-            <p>From a classic designer sideboard in plain white to living-room combinations in high-gloss grey lacquer, genuine oak or walnut, to box-spring beds with hundreds of headboard designs - beauty lies in the details, and our experts help you handpick the right pieces for your space.</p>
-            <a class="btn btn-primary" href="{{ route('web.get-a-quote') }}" data-consult="About us">Talk to a designer</a>
-        </div>
-        <div class="photo reveal"><img src="{{ asset('build/assets/images/site/design.jpg') }}" alt="A living room designed by Chisel & Wood" loading="lazy"></div>
+    <span class="wm light" style="top:20px" aria-hidden="true">about</span>
+    <div class="wrap">
+        @include('web.partials.shead', ['tag' => 'Who we are', 'title' => Website::blocks('tagline.title') ?: 'Luxury that defines you', 'text' => Website::blocks('tagline.text')])
+        @foreach($blocks as $i => $b)
+            <div class="alt">
+                <div class="frame reveal-img"><img src="{{ Website::img($b['image'], $fallback[$i % 4]) }}" alt="" loading="lazy"></div>
+                <div data-anim="{{ $i % 2 ? 'left' : 'right' }}">
+                    <span class="num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                    <h2 style="font-size:clamp(30px,3.4vw,46px)">{{ $b['title'] }}</h2>
+                    <p>{{ $b['text'] }}</p>
+                </div>
+            </div>
+        @endforeach
     </div>
 </section>
+@endif
 
-<section class="section bg-cream">
+{{-- promises --}}
+@if($promises = Website::blocks('promises'))
+<section class="section tight bg-dark">
+    <div class="wrap grid g4" data-stagger="up">
+        @foreach($promises as $p)
+            <div style="display:flex;gap:16px;align-items:center">
+                @if($p['icon'])<span style="width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center;flex:none"><img src="{{ Website::img($p['icon']) }}" alt="" style="width:34px;height:34px;object-fit:contain;filter:brightness(0) invert(1)" loading="lazy"></span>@endif
+                <h3 style="margin:0;font-size:24px">{{ $p['title'] }}</h3>
+            </div>
+        @endforeach
+    </div>
+</section>
+@endif
+
+@include('web.partials.sections', ['only' => ['stats']])
+
+{{-- end-to-end interior solutions --}}
+@if($sol = Website::blocks('solutions'))
+<section class="section bg-2">
     <div class="wrap">
-        <div class="head"><div><span class="eyebrow">What we do</span><h2>Design-to-execution, end to end</h2></div></div>
-        <div class="grid g3">
-            @foreach([['fa-ruler-combined', 'Civil work planning'], ['fa-layer-group', 'False ceiling design'], ['fa-border-all', 'Flooring design'], ['fa-chair', 'Furniture design'], ['fa-paint-roller', 'Wall design & painting'], ['fa-plug', 'Electrical planning']] as [$i, $t])
-                <div class="tile reveal"><i class="fa-solid {{ $i }}"></i><h3>{{ $t }}</h3></div>
-            @endforeach
+        @include('web.partials.shead', ['tag' => 'Interior solutions', 'title' => 'End-to-end *interior solutions*', 'text' => 'Everything a home needs, designed, made and installed by one team.'])
+        <div class="tiles" data-stagger="zoom">
+            @foreach($sol as $s)<div class="tile icon">@if($s['image'])<img src="{{ Website::img($s['image']) }}" alt="" loading="lazy">@endif<span>{{ $s['title'] }}</span></div>@endforeach
         </div>
     </div>
 </section>
+@endif
 
-@if($team->count())
-<section class="section">
+@include('web.partials.sections', ['only' => ['steps']])
+
+{{-- stay safe, design virtually --}}
+@if(! empty(Website::blocks('safe.items')))
+<section class="section bg-2">
     <div class="wrap">
-        <div class="head"><div><span class="eyebrow">Our people</span><h2>The team behind your home</h2></div></div>
-        <div class="grid g4">
-            @foreach($team as $m)
-                <div class="team reveal">
-                    @if($m->cover)<img src="{{ $m->coverUrl() }}" alt="{{ $m->title }}" loading="lazy">@else<div class="avatar">{{ mb_substr($m->title, 0, 1) }}</div>@endif
-                    <h3 style="margin:0">{{ $m->title }}</h3>
-                    @if($m->meta('role'))<p class="muted" style="margin:0">{{ $m->meta('role') }}</p>@endif
-                    @if($m->summary(180))<p style="font-size:15px;margin-top:8px">{{ $m->summary(180) }}</p>@endif
+        @include('web.partials.shead', ['tag' => 'Design virtually', 'title' => Website::blocks('safe.title') ?: 'Stay safe. Design virtually', 'center' => true])
+        <div class="grid g4" data-stagger="up">
+            @foreach(Website::blocks('safe.items') as $s)
+                <div class="feature" style="min-height:260px">
+                    @if($s['image'])<img class="ico" src="{{ Website::img($s['image']) }}" alt="" loading="lazy">@endif
+                    <h3>{{ $s['title'] }}</h3><p>{{ $s['text'] }}</p>
                 </div>
             @endforeach
         </div>
@@ -55,5 +77,22 @@
 </section>
 @endif
 
-<section class="section tight"><div class="wrap"><div class="cta-band"><h2>Let's create your living world - exactly as you like it</h2><p>Book a free consultation in our studio, at your home or on a video call.</p><div class="hero-actions"><a class="btn btn-light" href="{{ route('web.get-a-quote') }}" data-consult="About us">Book a free consultation</a></div></div></div></section>
+@if($team->count())
+<section class="section">
+    <div class="wrap">
+        @include('web.partials.shead', ['tag' => 'Our team', 'title' => 'Meet the *people* behind your home'])
+        <div class="team">
+            <div class="team-photo" id="team-photo" data-anim="left">@foreach($team as $m)<img src="{{ $m->coverUrl() ?: asset('build/assets/images/site/consult.jpg') }}" alt="{{ $m->title }}" loading="lazy">@endforeach</div>
+            <ul class="team-list" data-swap="team-photo" data-anim="right">
+                @foreach($team as $i => $m)
+                    <li tabindex="0"><small>{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</small><b>{{ $m->title }}</b><span>{{ $m->meta('role') ?: 'Chisel & Wood' }}</span><i class="fa-solid fa-arrow-right" style="color:var(--gold)"></i>
+                        @if($m->summary(500))<p>{{ $m->summary(500) }}</p>@endif</li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+</section>
+@endif
+
+@include('web.partials.sections', ['only' => ['testimonials', 'partners', 'cta'], 'testimonials' => $testimonials])
 @endsection

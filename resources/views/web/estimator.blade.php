@@ -17,27 +17,22 @@
 @section('description', $home ? 'Get an approximate cost for your full home interiors in four quick steps.' : 'Get an approximate cost for your modular kitchen in four quick steps.')
 
 @section('content')
-<section class="page-hero">
-    <div class="wrap">
-        <div class="crumbs"><a href="{{ route('home') }}">Home</a> / Price estimator</div>
-        <span class="eyebrow">Price estimator</span>
-        <h1>{{ $home ? 'Estimate your home interiors' : 'Estimate your modular kitchen' }}</h1>
-        <p class="lead">Four quick steps. A designer reviews your answers and sends an approximate cost - free, within one working day.</p>
-        <div class="chips" style="margin:18px 0 0">
-            <a class="chip {{ $home ? 'on' : '' }}" href="{{ route('web.estimator', 'home') }}">Full home</a>
-            <a class="chip {{ $home ? '' : 'on' }}" href="{{ route('web.estimator', 'kitchen') }}">Kitchen</a>
-        </div>
+@include('web.partials.banner', ['title' => $home ? 'Home price estimator' : 'Kitchen price estimator', 'text' => 'Calculate the approximate cost of doing up your interiors - four quick steps, free.', 'image' => asset('build/assets/images/site/' . ($home ? 'hero-2.jpg' : 'materials.jpg')), 'crumbs' => [['Price estimator', null]], 'current' => $home ? 'Full home' : 'Kitchen'])
+<div class="wrap" style="margin-top:40px">
+    <div class="chips" style="margin:0">
+        <a class="chip {{ $home ? 'on' : '' }}" href="{{ route('web.estimator', 'home') }}">Full home</a>
+        <a class="chip {{ $home ? '' : 'on' }}" href="{{ route('web.estimator', 'kitchen') }}">Kitchen</a>
     </div>
-</section>
+</div>
 
-<section class="section">
+<section class="section" style="padding-top:30px">
     <div class="wrap">
         @if($sent)
-            <div class="form-card center" style="max-width:640px;margin:auto">
+            <div class="box center" style="max-width:640px;margin:auto">
                 <i class="fa-solid fa-circle-check" style="font-size:44px;color:var(--pos)"></i>
                 <h2 style="margin-top:14px">Thank you!</h2>
                 <p class="lead">{{ session('enquiry_sent') }}</p>
-                <a class="btn btn-ghost" href="{{ route('web.idea.index') }}">Browse ideas while you wait</a>
+                <a class="btn btn-dark" href="{{ route('web.idea.index') }}">Browse ideas while you wait <i class="arr fa-solid fa-arrow-right"></i></a>
             </div>
         @else
         <form class="est" method="POST" action="{{ route('web.enquiry') }}" data-estimator novalidate>
@@ -50,7 +45,7 @@
                 <li><b>3</b> Package</li>
                 <li><b>4</b> Your details</li>
             </ol>
-            <div class="form-card">
+            <div class="box">
                 @if($mine && $errors->any())<div class="alert alert-err" role="alert" style="margin-bottom:16px">Please check your details: {{ $errors->first() }}</div>@endif
 
                 @if($home)
@@ -67,7 +62,7 @@
                             <div class="err" hidden>Please choose one.</div>
                         </div>
                     @endif @endforeach
-                    <div class="est-nav"><span></span><button class="btn btn-primary" type="button" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><span></span><button class="btn btn-gold" type="button" data-next>Continue <i class="arr fa-solid fa-arrow-right"></i></button></div>
                 </div>
                 <div class="est-pane">
                     <h3>Which rooms should we design?</h3>
@@ -78,7 +73,7 @@
                             <input type="hidden" name="rooms[{{ $k }}]" value="{{ in_array($k, ['living_room', 'kitchen']) ? 1 : ($k === 'bedroom' ? 2 : 0) }}">
                             <button type="button" data-d="1" aria-label="More {{ strtolower($l) }}s">+</button></div></div>
                     @endforeach
-                    <div class="est-nav"><button class="btn btn-ghost" type="button" data-prev>Back</button><button class="btn btn-primary" type="button" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><button class="btn btn-ghost plain" type="button" data-prev>Back</button><button class="btn btn-gold" type="button" data-next>Continue <i class="arr fa-solid fa-arrow-right"></i></button></div>
                 </div>
                 @else
                 <div class="est-pane">
@@ -87,14 +82,14 @@
                         <div class="choice">@foreach(array_keys($walls) as $l)<label><input type="radio" name="layout" value="{{ $l }}" @checked($mine && old('layout') === $l)><span>{{ $l }}</span></label>@endforeach</div>
                         <div class="err" hidden>Please choose one.</div>
                     </div>
-                    <div class="est-nav"><span></span><button class="btn btn-primary" type="button" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><span></span><button class="btn btn-gold" type="button" data-next>Continue <i class="arr fa-solid fa-arrow-right"></i></button></div>
                 </div>
                 <div class="est-pane">
                     <h3>Wall lengths</h3>
                     <p class="muted">Approximate is fine - measure along the wall where the counter will go.</p>
                     @foreach($walls as $l => $ws)
                         <div data-show-src="layout" data-show-for="{{ $l }}" hidden>
-                            <div class="row form" style="grid-template-columns:repeat({{ count($ws) }},1fr)">
+                            <div class="form" style="display:grid;gap:14px;grid-template-columns:repeat({{ count($ws) }},1fr)">
                                 @foreach($ws as $w)
                                     <div class="field" data-need="walls[{{ $w }}]"><label>Wall {{ $w }}</label>
                                         <select name="walls[{{ $w }}]"><option value="">ft</option>@for($f = 3; $f <= 20; $f++)<option value="{{ $f }}">{{ $f }} ft</option>@endfor</select>
@@ -103,7 +98,7 @@
                             </div>
                         </div>
                     @endforeach
-                    <div class="est-nav"><button class="btn btn-ghost" type="button" data-prev>Back</button><button class="btn btn-primary" type="button" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><button class="btn btn-ghost plain" type="button" data-prev>Back</button><button class="btn btn-gold" type="button" data-next>Continue <i class="arr fa-solid fa-arrow-right"></i></button></div>
                 </div>
                 @endif
 
@@ -115,23 +110,23 @@
                         </div>
                         <div class="err" hidden>Please choose one.</div>
                     </div>
-                    <div class="est-nav"><button class="btn btn-ghost" type="button" data-prev>Back</button><button class="btn btn-primary" type="button" data-next>Continue <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><button class="btn btn-ghost plain" type="button" data-prev>Back</button><button class="btn btn-gold" type="button" data-next>Continue <i class="arr fa-solid fa-arrow-right"></i></button></div>
                 </div>
 
                 <div class="est-pane">
                     <h3>Where should we send your estimate?</h3>
                     <div class="form">
                         <div class="field" data-need="name"><label for="e-name">Name</label><input id="e-name" name="name" required value="{{ $mine ? old('name') : '' }}" autocomplete="name"><div class="err" hidden>Required</div></div>
-                        <div class="row">
+                        <div class="row2">
                             <div class="field" data-need="phone"><label for="e-phone">Phone</label><input id="e-phone" name="phone" type="tel" required value="{{ $mine ? old('phone') : '' }}" autocomplete="tel"><div class="err" hidden>Required</div></div>
                             <div class="field"><label for="e-email">Email</label><input id="e-email" name="email" type="email" value="{{ $mine ? old('email') : '' }}" autocomplete="email"></div>
                         </div>
-                        <div class="row">
+                        <div class="row2">
                             <div class="field"><label for="e-prop">Property / society name</label><input id="e-prop" name="property" value="{{ $mine ? old('property') : '' }}"></div>
                             <div class="field"><label for="e-city">City</label><input id="e-city" name="city" value="{{ $mine ? old('city') : '' }}"></div>
                         </div>
                     </div>
-                    <div class="est-nav"><button class="btn btn-ghost" type="button" data-prev>Back</button><button class="btn btn-primary" type="submit">Get my estimate <i class="fa-solid fa-arrow-right"></i></button></div>
+                    <div class="est-nav"><button class="btn btn-ghost plain" type="button" data-prev>Back</button><button class="btn btn-gold" type="submit">Get my estimate <i class="arr fa-solid fa-arrow-right"></i></button></div>
                     <p class="form-note" style="margin-top:12px">Estimates are approximate; the final price depends on measurements and materials you choose.</p>
                 </div>
             </div>

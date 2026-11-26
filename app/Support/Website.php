@@ -9,17 +9,13 @@ namespace App\Support;
 class Website
 {
     public const DEFAULTS = [
-        'web_phone'       => '+91 98300 00000',
-        'web_whatsapp'    => '919830000000',
+        // contact details as published on the old website (imported into settings by website:import-wp)
+        'web_phone'       => '+91 98517 29042',
+        'web_phone2'      => '+91 95222 88860',
+        'web_whatsapp'    => '919851729042',
         'web_email'       => 'chiselndwood@gmail.com',
         'web_address'     => null,          // falls back to Company address
-        'web_hours'       => 'Mon - Sat · 10:30 am - 7:30 pm',
-        'web_hero_title'  => 'Interiors made to be lived in.',
-        'web_hero_text'   => 'Design, furniture and turnkey execution from one studio - planned with you, built by our own team, and backed by a 25-year warranty.',
-        'web_stat_homes'  => '500+',
-        'web_stat_designers' => '10+',
-        'web_stat_cities' => '6',
-        'web_stat_years'  => '25',
+        'web_hours'       => null,
         'web_facebook'    => null,
         'web_instagram'   => null,
         'web_linkedin'    => null,
@@ -29,16 +25,11 @@ class Website
     /** Fields editable on the Site details tab: key => [label, kind] */
     public const FIELDS = [
         'web_phone' => ['Phone shown on the website', 'text'],
+        'web_phone2' => ['Second phone', 'text'],
         'web_whatsapp' => ['WhatsApp number (country code, digits only)', 'text'],
         'web_email' => ['Enquiry email', 'email'],
-        'web_address' => ['Studio address (blank = company address)', 'textarea'],
-        'web_hours' => ['Opening hours', 'text'],
-        'web_hero_title' => ['Home page headline', 'text'],
-        'web_hero_text' => ['Home page intro', 'textarea'],
-        'web_stat_homes' => ['Stat: homes delivered', 'text'],
-        'web_stat_designers' => ['Stat: designers', 'text'],
-        'web_stat_cities' => ['Stat: cities', 'text'],
-        'web_stat_years' => ['Stat: warranty years', 'text'],
+        'web_address' => ['Office address (blank = company address)', 'textarea'],
+        'web_hours' => ['Opening hours (optional)', 'text'],
         'web_facebook' => ['Facebook page URL', 'url'],
         'web_instagram' => ['Instagram URL', 'url'],
         'web_linkedin' => ['LinkedIn URL', 'url'],
@@ -63,6 +54,21 @@ class Website
         'Soft Furnishings', 'IT Hardware', 'POP & Gypsum Boards', 'Home Automation'];
     public const PARTNER_CONTRACTOR = ['Furniture Contractor', 'Furniture Installation', 'Home Cleaning', 'False Ceiling', 'Electrical', 'Civil Work', 'Painting', 'Wood Polishing'];
     public const PARTNER_PROFESSIONAL = ['Architect', 'Interior Designer', 'Real-estate Developer', 'Dealer / Showroom'];
+
+    /** Page sections imported from the old site (php artisan website:import-wp): data_get-style key, e.g. blocks('stats'). */
+    public static function blocks(?string $key = null, $default = null)
+    {
+        static $b = null;
+        $b ??= json_decode((string) setting('web_blocks'), true) ?: [];
+
+        return $key === null ? $b : (data_get($b, $key) ?? $default);
+    }
+
+    /** Public URL of an imported image (null-safe). */
+    public static function img(?string $path, ?string $fallback = null): ?string
+    {
+        return $path ? \App\Models\WebEntry::media($path) : ($fallback ? asset('build/assets/images/site/' . $fallback) : null);
+    }
 
     public static function get(string $key): ?string
     {

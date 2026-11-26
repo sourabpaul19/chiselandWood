@@ -1,27 +1,33 @@
-/* Chisel & Wood public website - small, dependency-free behaviour. */
+/* Chisel & Wood public website - behaviour (no dependencies). */
 (function () {
   'use strict';
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // sticky header shadow
-  var header = $('.site-header');
-  var onScroll = function () { if (header) header.classList.toggle('is-scrolled', window.scrollY > 10); };
+  // header turns solid after the hero; back-to-top appears
+  var header = $('.site-header'), top = $('.to-top');
+  var onScroll = function () {
+    var y = window.scrollY;
+    if (header) header.classList.toggle('is-solid', y > 60);
+    if (top) top.classList.toggle('show', y > 700);
+  };
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  if (top) top.addEventListener('click', function () { window.scrollTo({ top: 0 }); });
 
-  // mobile drawer
-  var drawer = $('#drawer');
-  $$('[data-drawer]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var open = !drawer.classList.contains('open');
-      drawer.classList.toggle('open', open);
-      drawer.setAttribute('aria-hidden', open ? 'false' : 'true');
-      document.body.style.overflow = open ? 'hidden' : '';
-    });
-  });
-  if (drawer) drawer.addEventListener('click', function (e) { if (e.target === drawer) $('[data-drawer]', drawer).click(); });
+  // off-canvas panel
+  var panel = $('#panel');
+  var setPanel = function (open) {
+    if (!panel) return;
+    panel.classList.toggle('open', open); panel.setAttribute('aria-hidden', open ? 'false' : 'true');
+    document.body.style.overflow = open ? 'hidden' : '';
+    if (open) { var c = $('.panel-close', panel); if (c) c.focus(); }
+  };
+  $$('[data-panel]').forEach(function (b) { b.addEventListener('click', function () { setPanel(!panel.classList.contains('open')); }); });
+  if (panel) $('.panel-bg', panel).addEventListener('click', function () { setPanel(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel && panel.classList.contains('open')) setPanel(false); });
 
-  // dropdowns open on click too (touch screens)
+  // dropdowns also open on click (touch)
   $$('.dd > button').forEach(function (b) {
     b.addEventListener('click', function (e) {
       e.stopPropagation();
@@ -32,37 +38,81 @@
   });
   document.addEventListener('click', function () { $$('.dd.open').forEach(function (d) { d.classList.remove('open'); }); });
 
-  // hero slideshow
-  var slides = $$('.hero-media img');
-  if (slides.length > 1 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    var i = 0;
-    setInterval(function () { slides[i].classList.remove('on'); i = (i + 1) % slides.length; slides[i].classList.add('on'); }, 7000);
-  }
+  // hero slider
+  var slides = $$('.hero .slide'), dots = $$('.hero-dots button'), cur = 0, timer;
+  var show = function (k) {
+    if (!slides.length) return;
+    slides[cur].classList.remove('on'); if (dots[cur]) dots[cur].classList.remove('on');
+    cur = (k + slides.length) % slides.length;
+    slides[cur].classList.add('on'); if (dots[cur]) dots[cur].classList.add('on');
+  };
+  var auto = function () { clearInterval(timer); if (slides.length > 1 && !reduce) timer = setInterval(function () { show(cur + 1); }, 7000); };
+  dots.forEach(function (d, k) { d.addEventListener('click', function () { show(k); auto(); }); });
+  auto();
 
-  // reveal on scroll
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
-    $$('.reveal').forEach(function (el) { io.observe(el); });
-  } else { $$('.reveal').forEach(function (el) { el.classList.add('in'); }); }
+  // scroll-in motion; children of [data-stagger] get increasing delays
+  $$('[data-stagger]').forEach(function (g) {
+    $$(':scope > *', g).forEach(function (el, k) {
+      if (!el.hasAttribute('data-anim')) el.setAttribute('data-anim', g.getAttribute('data-stagger') || 'up');
+      el.style.setProperty('--d', (k % 6) * 0.12 + 's');
+    });
+  });
+  var targets = $$('[data-anim], .reveal-img');
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 });
+    targets.forEach(function (el) { io.observe(el); });
+  } else { targets.forEach(function (el) { el.classList.add('in'); }); }
 
-  // count-up stats
+  // counters: data-count="50000" data-suffix="+"
   $$('[data-count]').forEach(function (el) {
-    var raw = el.getAttribute('data-count'), n = parseInt(raw, 10), suffix = raw.replace(/^[0-9]+/, '');
-    if (!n || !('IntersectionObserver' in window)) return;
-    el.textContent = '0' + suffix;
+    var n = parseInt(el.getAttribute('data-count'), 10), suf = el.getAttribute('data-suffix') || '';
+    var fmt = function (v) { return v.toLocaleString('en-IN') + suf; };
+    if (!n || reduce || !('IntersectionObserver' in window)) { el.textContent = fmt(n || 0); return; }
+    el.textContent = fmt(0);
     var ob = new IntersectionObserver(function (es) {
       if (!es[0].isIntersecting) return; ob.disconnect();
       var t0 = performance.now();
-      (function tick(t) { var p = Math.min(1, (t - t0) / 1200); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))) + suffix; if (p < 1) requestAnimationFrame(tick); })(t0);
+      (function tick(t) { var p = Math.min(1, (t - t0) / 1600); el.textContent = fmt(Math.round(n * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(tick); })(t0);
     });
     ob.observe(el);
+  });
+
+  // hover lists that swap an image: services ([data-swap] list + [data-swap-media]) and team
+  $$('[data-swap]').forEach(function (list) {
+    var media = $$('#' + list.getAttribute('data-swap') + ' img'), cap = $('#' + list.getAttribute('data-swap') + ' .cap'), items = $$(':scope > li', list);
+    var pick = function (k) {
+      items.forEach(function (li, j) { li.classList.toggle('on', j === k); });
+      media.forEach(function (im, j) { im.classList.toggle('on', j === k); });
+      if (cap && items[k]) cap.textContent = items[k].getAttribute('data-cap') || '';
+    };
+    items.forEach(function (li, k) { li.addEventListener('mouseenter', function () { pick(k); }); li.addEventListener('focusin', function () { pick(k); }); li.addEventListener('click', function () { pick(k); }); });
+    pick(0);
+  });
+
+  // testimonial slider arrows
+  $$('[data-slider]').forEach(function (s) {
+    var track = $('.ttrack', s);
+    $$('[data-dir]', s).forEach(function (b) {
+      b.addEventListener('click', function () { track.scrollBy({ left: (track.clientWidth / 1.5) * parseInt(b.getAttribute('data-dir'), 10) }); });
+    });
+  });
+
+  // tabs
+  $$('[data-tabs]').forEach(function (t) {
+    var btns = $$('.tabs button', t), panes = $$('.tabpane', t);
+    btns.forEach(function (b, k) { b.addEventListener('click', function () {
+      btns.forEach(function (x, j) { x.classList.toggle('on', j === k); x.setAttribute('aria-selected', j === k); });
+      panes.forEach(function (p, j) { p.classList.toggle('on', j === k); });
+    }); });
   });
 
   // consultation dialog
   var dlg = $('#consult');
   $$('[data-consult]').forEach(function (b) {
     b.addEventListener('click', function (e) {
-      if (!dlg || !dlg.showModal) return; e.preventDefault();
+      if (!dlg || !dlg.showModal) return; e.preventDefault(); setPanel(false);
       var s = $('input[name=subject]', dlg); if (s) s.value = b.getAttribute('data-consult') || '';
       dlg.showModal();
     });
@@ -73,44 +123,42 @@
   var lb = $('#lb');
   if (lb) {
     var imgs = [], at = 0, view = $('img', lb);
-    var show = function (k) { at = (k + imgs.length) % imgs.length; view.src = imgs[at]; };
+    var go = function (k) { at = (k + imgs.length) % imgs.length; view.src = imgs[at]; };
     $$('[data-lb]').forEach(function (a, k, all) {
       a.addEventListener('click', function (e) {
-        e.preventDefault(); imgs = all.filter(function (x) { return x.getAttribute('data-lb') === a.getAttribute('data-lb'); }).map(function (x) { return x.href; });
-        show(imgs.indexOf(a.href)); lb.classList.add('open'); $('.x', lb).focus();
+        e.preventDefault();
+        imgs = all.filter(function (x) { return x.getAttribute('data-lb') === a.getAttribute('data-lb'); }).map(function (x) { return x.href; });
+        go(imgs.indexOf(a.href)); lb.classList.add('open'); $('.x', lb).focus();
       });
     });
     $('.x', lb).onclick = function () { lb.classList.remove('open'); };
-    $('.prev', lb).onclick = function () { show(at - 1); };
-    $('.next', lb).onclick = function () { show(at + 1); };
+    $('.prev', lb).onclick = function () { go(at - 1); };
+    $('.next', lb).onclick = function () { go(at + 1); };
     document.addEventListener('keydown', function (e) {
       if (!lb.classList.contains('open')) return;
-      if (e.key === 'Escape') lb.classList.remove('open'); if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1);
+      if (e.key === 'Escape') lb.classList.remove('open'); if (e.key === 'ArrowLeft') go(at - 1); if (e.key === 'ArrowRight') go(at + 1);
     });
   }
 
   // partner form: category list follows the kind
   $$('[data-partner-kind]').forEach(function (r) {
     r.addEventListener('change', function () {
-      $$('[data-partner-cats]').forEach(function (s) {
-        var on = s.getAttribute('data-partner-cats') === r.value;
-        s.hidden = !on; $('select', s).disabled = !on;
-      });
+      $$('[data-partner-cats]').forEach(function (s) { var on = s.getAttribute('data-partner-cats') === r.value; s.hidden = !on; $('select', s).disabled = !on; });
     });
   });
 
-  // stamp each form with the time it was shown (bots fill instantly)
+  // stamp forms with the time they were shown (bots fill instantly)
   $$('input[name=_t]').forEach(function (i) { i.value = Math.floor(Date.now() / 1000); });
 
   // estimator wizard
   var est = $('[data-estimator]');
   if (est) {
-    var panes = $$('.est-pane', est), marks = $$('.est-steps li'), cur = 0;
-    var go = function (k) {
-      cur = k;
+    var panes = $$('.est-pane', est), marks = $$('.est-steps li'), step = 0;
+    var goStep = function (k) {
+      step = k;
       panes.forEach(function (p, j) { p.classList.toggle('on', j === k); });
       marks.forEach(function (m, j) { m.classList.toggle('on', j === k); m.classList.toggle('done', j < k); });
-      var top = est.getBoundingClientRect().top + window.scrollY - 110; if (window.scrollY > top) window.scrollTo({ top: top });
+      var y = est.getBoundingClientRect().top + window.scrollY - 110; if (window.scrollY > y) window.scrollTo({ top: y });
     };
     var valid = function (pane) {
       var ok = true;
@@ -122,12 +170,9 @@
       });
       return ok;
     };
-    est.addEventListener('change', function (e) {               // answering a question clears its "please choose" note
-      var g = e.target.closest('[data-need]'); if (g) { var er = $('.err', g); if (er) er.hidden = true; }
-    });
-    $$('[data-next]', est).forEach(function (b) { b.addEventListener('click', function () { if (valid(panes[cur])) go(cur + 1); }); });
-    $$('[data-prev]', est).forEach(function (b) { b.addEventListener('click', function () { go(cur - 1); }); });
-    // conditional blocks (e.g. size for a BHK, wall sizes for a kitchen layout)
+    est.addEventListener('change', function (e) { var g = e.target.closest('[data-need]'); if (g) { var er = $('.err', g); if (er) er.hidden = true; } });
+    $$('[data-next]', est).forEach(function (b) { b.addEventListener('click', function () { if (valid(panes[step])) goStep(step + 1); }); });
+    $$('[data-prev]', est).forEach(function (b) { b.addEventListener('click', function () { goStep(step - 1); }); });
     $$('[data-show-for]', est).forEach(function (blk) {
       var src = blk.getAttribute('data-show-src');
       var sync = function () {
@@ -139,13 +184,10 @@
     });
     $$('.counter', est).forEach(function (c) {
       var inp = $('input', c), out = $('output', c);
-      $$('button', c).forEach(function (b) {
-        b.addEventListener('click', function () {
-          var v = Math.max(0, Math.min(6, (parseInt(inp.value, 10) || 0) + parseInt(b.getAttribute('data-d'), 10)));
-          inp.value = v; out.textContent = v;
-        });
-      });
+      $$('button', c).forEach(function (b) { b.addEventListener('click', function () {
+        var v = Math.max(0, Math.min(6, (parseInt(inp.value, 10) || 0) + parseInt(b.getAttribute('data-d'), 10))); inp.value = v; out.textContent = v;
+      }); });
     });
-    go(0);
+    goStep(0);
   }
 })();

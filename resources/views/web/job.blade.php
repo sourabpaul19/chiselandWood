@@ -3,31 +3,21 @@
 @section('description', $job->summaryText())
 
 @section('content')
-<section class="page-hero">
-    <div class="wrap">
-        <div class="crumbs"><a href="{{ route('home') }}">Home</a> / <a href="{{ route('web.careers') }}">Careers</a> / {{ $job->title }}</div>
-        <span class="eyebrow">{{ $job->department ?: 'Open position' }}</span>
-        <h1>{{ $job->title }}</h1>
-        <div class="meta-row" style="font-size:15px">
-            @if($job->location)<span><i class="fa-solid fa-location-dot"></i>{{ $job->location }}</span>@endif
-            <span><i class="fa-regular fa-clock"></i>{{ $job->employment_type }}</span>
-            @if($job->experience)<span><i class="fa-solid fa-chart-line"></i>{{ $job->experience }}</span>@endif
-        </div>
-    </div>
-</section>
+@include('web.partials.banner', ['title' => $job->title, 'text' => trim(implode(' · ', array_filter([$job->department, $job->location, $job->employment_type, $job->experience]))), 'image' => asset('build/assets/images/site/consult.jpg'), 'crumbs' => [['Careers', route('web.careers')]]])
 
 <section class="section">
     <div class="wrap detail">
         <div>
-            @if($job->summary)<p class="lead">{{ $job->summary }}</p>@endif
-            @if($job->description)<div class="prose">{!! $job->description !!}</div>@endif
+            <span class="tag" data-anim="up">{{ $job->department ?: 'Open position' }}</span>
+            @if($job->summary)<p class="lead" style="margin-top:20px">{{ $job->summary }}</p>@endif
+            @if($job->description)<div class="prose" data-anim="up" style="margin-top:20px">{!! $job->description !!}</div>@endif
             @if($others->count())
-                <h3 style="margin-top:40px">Other openings</h3>
-                @foreach($others as $o)<a class="job" style="margin-bottom:10px" href="{{ route('web.job', $o->slug) }}"><div><h3 style="font-size:18px">{{ $o->title }}</h3></div><i class="fa-solid fa-arrow-right"></i></a>@endforeach
+                <h3 style="margin-top:44px">Other openings</h3>
+                <div class="jobs">@foreach($others as $o)<a class="job" href="{{ route('web.job', $o->slug) }}"><div><h3 style="font-size:20px">{{ $o->title }}</h3></div><span class="circle"><i class="fa-solid fa-arrow-right"></i></span></a>@endforeach</div>
             @endif
         </div>
-        <aside class="aside-sticky">
-            <div class="form-card"><h3>Apply for this role</h3>@include('web.partials.apply', ['job' => $job])</div>
+        <aside class="aside">
+            <div class="box" data-anim="right"><h3>Apply for this role</h3>@include('web.partials.apply', ['job' => $job])</div>
         </aside>
     </div>
 </section>

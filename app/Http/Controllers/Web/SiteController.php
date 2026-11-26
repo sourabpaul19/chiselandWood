@@ -16,15 +16,16 @@ class SiteController extends Controller
 
         return view('web.home', [
             'studio' => $q('studio', 6), 'ideas' => $q('idea', 6), 'projects' => $q('project', 6),
-            'catalogues' => $q('catalogue', 4), 'testimonials' => $q('testimonial', 8), 'posts' => $q('post', 3),
+            'catalogues' => $q('catalogue', 8), 'products' => $q('product', 4), 'testimonials' => $q('testimonial', 8), 'posts' => $q('post', 3), 'team' => $q('team', 6),
         ]);
     }
 
     public function page(string $page)
     {
         $data = match ($page) {
-            'about' => ['team' => WebEntry::live('team')->ordered()->get()],
-            'why-us' => ['testimonials' => WebEntry::live('testimonial')->ordered()->take(6)->get()],
+            'about' => ['team' => WebEntry::live('team')->ordered()->get(), 'testimonials' => WebEntry::live('testimonial')->ordered()->take(8)->get()],
+            'why-us', 'get-a-quote' => ['testimonials' => WebEntry::live('testimonial')->ordered()->take(8)->get()],
+            'partner-with-us' => [],
             default => [],
         };
 

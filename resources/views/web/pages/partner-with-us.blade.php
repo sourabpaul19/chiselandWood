@@ -4,39 +4,53 @@
     $mine = old('form') === 'partner';
     $sent = session('enquiry_sent') && session('enquiry_form') === 'partner';
     $kind = $mine ? old('partner_kind') : null;
+    $types = Website::blocks('partner_types');
 @endphp
 @section('title', 'Partner with us')
-@section('description', 'Suppliers, contractors, architects and designers - partner with Chisel & Wood and grow with us.')
+@section('description', 'Architects, real-estate firms, hotels, corporate offices, furniture brands, suppliers and contractors - partner with Chisel & Wood.')
 
 @section('content')
-<section class="page-hero has-img">
-    <img src="{{ asset('build/assets/images/site/partner-1.jpg') }}" alt="">
+@include('web.partials.banner', ['title' => 'Who can be a perfect partner?', 'text' => Website::blocks('tagline.text'), 'image' => asset('build/assets/images/site/partner-1.jpg'), 'current' => 'Partner with us'])
+
+@if($types)
+<section class="section">
+    <span class="wm light" style="top:20px" aria-hidden="true">partner</span>
     <div class="wrap">
-        <div class="crumbs"><a href="{{ route('home') }}">Home</a> / Partner with us</div>
-        <span class="eyebrow">Partner with us</span>
-        <h1>Let's elevate interiors together</h1>
-        <p class="lead">We work with suppliers, contractors and design professionals who share our commitment to quality and creativity.</p>
+        @include('web.partials.shead', ['tag' => 'Partner with us', 'title' => "Let's elevate *interior design* together", 'text' => 'We work with businesses that share our commitment to quality and creativity.'])
+        @foreach($types as $i => $t)
+            <div class="alt">
+                <div class="frame reveal-img"><img src="{{ Website::img($t['image'], 'partner-2.jpg') }}" alt="" loading="lazy"></div>
+                <div data-anim="{{ $i % 2 ? 'left' : 'right' }}">
+                    <span class="num">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                    <h2 style="font-size:clamp(28px,3vw,42px)">{{ $t['title'] }}</h2>
+                    @if($t['sub'])<p class="lead">{{ $t['sub'] }}</p>@endif
+                    @if($t['text'])<div class="prose" style="font-size:16px">{!! preg_replace('#^<p><strong>[^<]*</strong>\s*</p>|^<strong>[^<]*</strong>#', '', $t['text']) !!}</div>@endif
+                    <a class="btn btn-dark" href="#apply" style="margin-top:10px">Partner with us <i class="arr fa-solid fa-arrow-right"></i></a>
+                </div>
+            </div>
+        @endforeach
     </div>
 </section>
+@endif
 
-<section class="section">
+<section class="section bg-2" id="apply">
     <div class="wrap split" style="align-items:start">
         <div>
-            <span class="eyebrow">Who can be a perfect partner?</span>
-            <h2>Three ways to work with us</h2>
-            <div class="grid" style="margin-top:24px">
-                <div class="tile"><i class="fa-solid fa-boxes-stacked"></i><h3>Suppliers</h3><p>Ply and laminates, tiles, stone, paints, electricals, décor, furniture and more - supply our projects and showroom.</p></div>
-                <div class="tile"><i class="fa-solid fa-helmet-safety"></i><h3>Contractors</h3><p>Furniture installation, false ceilings, electrical, civil, painting and polishing teams for our sites.</p></div>
-                <div class="tile"><i class="fa-solid fa-compass-drafting"></i><h3>Architects &amp; designers</h3><p>Specify our furniture and execution for your clients, with partner pricing and a dedicated contact.</p></div>
+            <span class="tag" data-anim="up">Suppliers &amp; contractors</span>
+            <h2 data-anim="up" style="--d:.1s;margin-top:20px">Become a <span class="hl">Chisel &amp; Wood</span> partner</h2>
+            <p data-anim="up">Suppliers of materials and furniture, site contractors, architects and designers - tell us what you do and our partnerships team will get in touch.</p>
+            <div class="grid" data-stagger="up" style="margin-top:26px">
+                <div class="info-card"><i class="fa-solid fa-boxes-stacked"></i><div><h3>Suppliers</h3><p>Ply and laminates, tiles, stone, paints, electricals, décor, furniture and more.</p></div></div>
+                <div class="info-card"><i class="fa-solid fa-helmet-safety"></i><div><h3>Contractors</h3><p>Installation, false ceiling, electrical, civil, painting and polishing teams.</p></div></div>
+                <div class="info-card"><i class="fa-solid fa-compass-drafting"></i><div><h3>Architects &amp; designers</h3><p>Specify our furniture and execution for your clients.</p></div></div>
             </div>
         </div>
-        <div class="form-card">
+        <div class="box" data-anim="right">
             <h3>Partner application</h3>
-            <p class="muted" style="font-size:15px">Our partnerships team reviews every application.</p>
             @if($sent)
                 <div class="alert alert-ok" role="status"><i class="fa-solid fa-circle-check"></i> <span>{{ session('enquiry_sent') }}</span></div>
             @else
-            <form class="form" method="POST" action="{{ route('web.enquiry') }}" novalidate>
+            <form class="form" method="POST" action="{{ route('web.enquiry') }}#apply" novalidate>
                 @csrf
                 <input type="hidden" name="form" value="partner"><input type="hidden" name="_t" value="">
                 <div class="hp" aria-hidden="true"><input type="text" name="website" tabindex="-1" autocomplete="off"></div>
@@ -62,14 +76,14 @@
                 <div class="field"><label for="p-firm">Firm / company</label><input id="p-firm" name="firm" value="{{ $mine ? old('firm') : '' }}" autocomplete="organization"></div>
                 <div class="field {{ $mine && $errors->has('name') ? 'has-err' : '' }}"><label for="p-name">Your name</label><input id="p-name" name="name" required value="{{ $mine ? old('name') : '' }}" autocomplete="name">
                     @if($mine && $errors->has('name'))<div class="err">{{ $errors->first('name') }}</div>@endif</div>
-                <div class="row">
+                <div class="row2">
                     <div class="field {{ $mine && $errors->has('phone') ? 'has-err' : '' }}"><label for="p-phone">Phone</label><input id="p-phone" name="phone" type="tel" required value="{{ $mine ? old('phone') : '' }}" autocomplete="tel">
                         @if($mine && $errors->has('phone'))<div class="err">{{ $errors->first('phone') }}</div>@endif</div>
                     <div class="field"><label for="p-email">Email</label><input id="p-email" name="email" type="email" value="{{ $mine ? old('email') : '' }}" autocomplete="email"></div>
                 </div>
                 <div class="field"><label for="p-city">City</label><input id="p-city" name="city" value="{{ $mine ? old('city') : '' }}"></div>
                 <div class="field"><label for="p-msg">Tell us about your work (optional)</label><textarea id="p-msg" name="message" maxlength="2000">{{ $mine ? old('message') : '' }}</textarea></div>
-                <button class="btn btn-primary btn-block" type="submit">Send application <i class="fa-solid fa-arrow-right"></i></button>
+                <button class="btn btn-gold btn-block" type="submit">Send application <i class="arr fa-solid fa-arrow-right"></i></button>
             </form>
             @endif
         </div>

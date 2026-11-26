@@ -14,7 +14,7 @@ Route::controller(SiteController::class)->group(function () {
         Route::get($p, 'page')->defaults('page', $p)->name('web.' . $p);
     }
 
-    foreach (['studio' => 'interior-design-studio', 'idea' => 'living-space-ideas', 'project' => 'portfolio', 'catalogue' => 'catalogues', 'post' => 'blog'] as $type => $path) {
+    foreach (['studio' => 'interior-design-studio', 'idea' => 'living-space-ideas', 'project' => 'portfolio', 'catalogue' => 'catalogues', 'product' => 'furniture', 'post' => 'blog'] as $type => $path) {
         Route::get($path, 'index')->defaults('type', $type)->name("web.{$type}.index");
         Route::get($path . '/{slug}', 'show')->defaults('type', $type)->where('slug', '[a-z0-9-]+')->name("web.{$type}.show");
     }
@@ -33,7 +33,7 @@ $old = [
     'about-us' => 'about', 'why-us2' => 'why-us', 'contact-us' => 'contact', 'connect-with-us' => 'contact', 'enquiry-form' => 'get-a-quote',
     'career' => 'careers', 'blogs' => 'blog', 'our-catalouges' => 'catalogues', 'perfect-partner' => 'partner-with-us', 'collaboration-form' => 'partner-with-us',
     'home-interior-price-calculator' => 'price-estimator/home', 'kitchen-price-calculator' => 'price-estimator/kitchen',
-    'sofa' => 'catalogues', 'sofa-tables' => 'catalogues', 'sl-high-back' => 'catalogues', 'home' => '/',
+    'sofa' => 'furniture/sofa', 'sofa-tables' => 'furniture/sofa-tables', 'sl-high-back' => 'furniture/sl-high-back', 'home' => '/',
 ];
 foreach ($old as $from => $to) {
     Route::permanentRedirect($from, '/' . ltrim($to, '/'));

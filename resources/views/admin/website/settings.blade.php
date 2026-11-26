@@ -9,7 +9,7 @@
 
     <form method="POST" action="{{ route('admin.website.settings.update') }}">
         @csrf @method('PUT')
-        @php $groups = ['Contact' => ['web_phone', 'web_whatsapp', 'web_email', 'web_address', 'web_hours'], 'Home page' => ['web_hero_title', 'web_hero_text', 'web_stat_homes', 'web_stat_designers', 'web_stat_cities', 'web_stat_years'], 'Social media' => ['web_facebook', 'web_instagram', 'web_linkedin', 'web_youtube']]; @endphp
+        @php $groups = ['Contact' => ['web_phone', 'web_phone2', 'web_whatsapp', 'web_email', 'web_address', 'web_hours'], 'Social media' => ['web_facebook', 'web_instagram', 'web_linkedin', 'web_youtube']]; @endphp
         <div class="ins-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start">
             @foreach($groups as $g => $keys)
                 <x-ins.panel :title="$g">

@@ -1,31 +1,35 @@
 @extends('web.layout')
-@php use App\Support\Website; @endphp
+@php use App\Support\Website; $cities = Website::blocks('cities'); @endphp
 @section('title', 'Contact us')
-@section('description', 'Call, WhatsApp, email or visit the Chisel & Wood studio - or send us your requirements and we will call you back.')
+@section('description', 'Call, WhatsApp, email or visit Chisel & Wood - or send us your requirements and we will call you back.')
 
 @section('content')
-<section class="page-hero">
-    <div class="wrap">
-        <div class="crumbs"><a href="{{ route('home') }}">Home</a> / Contact</div>
-        <span class="eyebrow">Let's connect</span>
-        <h1>We'd be delighted to hear from you</h1>
-        <p class="lead">Fill in the form or reach us directly - we reply within one working day.</p>
-    </div>
-</section>
+@include('web.partials.banner', ['title' => "Let's connect", 'text' => "We'd be delighted to hear from you. Fill in the form or mail us your requirements.", 'image' => asset('build/assets/images/site/consult.jpg'), 'current' => 'Contact us'])
 
 <section class="section">
     <div class="wrap split" style="align-items:start">
-        <div class="grid">
-            <a class="tile" href="{{ Website::telHref() }}" style="text-decoration:none"><i class="fa-solid fa-phone"></i><h3>Call us</h3><p>{{ Website::get('web_phone') }}</p></a>
-            @if($wa = Website::whatsappHref())<a class="tile" href="{{ $wa }}" target="_blank" rel="noopener" style="text-decoration:none"><i class="fa-brands fa-whatsapp"></i><h3>WhatsApp</h3><p>Chat with our team</p></a>@endif
-            <a class="tile" href="mailto:{{ Website::get('web_email') }}" style="text-decoration:none"><i class="fa-regular fa-envelope"></i><h3>Email</h3><p>{{ Website::get('web_email') }}</p></a>
-            @if($addr = Website::address())<div class="tile"><i class="fa-solid fa-location-dot"></i><h3>Visit the studio</h3><p>{{ $addr }}<br>{{ Website::get('web_hours') }}</p>
-                <a class="link" style="margin-top:10px" href="https://www.google.com/maps/search/?api=1&query={{ urlencode('Chisel & Wood ' . $addr) }}" target="_blank" rel="noopener">Get directions <i class="fa-solid fa-arrow-right"></i></a></div>@endif
+        <div>
+            @include('web.partials.shead', ['tag' => 'Contact us', 'title' => 'Talk to *our team*', 'center' => false])
+            <div class="grid" data-stagger="up">
+                <a class="info-card" href="{{ Website::telHref() }}"><i class="fa-solid fa-phone"></i><div><h3>Call us</h3><p>{{ Website::get('web_phone') }}@if(Website::get('web_phone2'))<br>{{ Website::get('web_phone2') }}@endif</p></div></a>
+                @if($wa = Website::whatsappHref())<a class="info-card" href="{{ $wa }}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i><div><h3>WhatsApp</h3><p>Chat with our team</p></div></a>@endif
+                <a class="info-card" href="mailto:{{ Website::get('web_email') }}"><i class="fa-regular fa-envelope"></i><div><h3>Email</h3><p>{{ Website::get('web_email') }}</p></div></a>
+                @if($addr = Website::address())<a class="info-card" href="https://www.google.com/maps/search/?api=1&query={{ urlencode($addr) }}" target="_blank" rel="noopener"><i class="fa-solid fa-location-dot"></i><div><h3>Office</h3><p>{{ $addr }}@if(Website::get('web_hours'))<br>{{ Website::get('web_hours') }}@endif</p></div></a>@endif
+            </div>
         </div>
-        <div class="form-card">
+        <div class="box" data-anim="right">
             <h3>Send us your requirements</h3>
-            @include('web.partials.form', ['form' => 'contact', 'button' => 'Send message', 'message' => true, 'id' => 'contact'])
+            @include('web.partials.form', ['form' => 'contact', 'button' => 'Submit', 'message' => true, 'id' => 'contact'])
         </div>
     </div>
 </section>
+
+@if($cities)
+<section class="section tight bg-2">
+    <div class="wrap">
+        @include('web.partials.shead', ['tag' => 'Where we work', 'title' => 'Visit us in *these cities*', 'center' => true])
+        <div class="cities" style="justify-content:center" data-stagger="zoom">@foreach($cities as $c)<span><i class="fa-solid fa-location-dot" style="color:var(--gold)"></i> {{ $c }}</span>@endforeach</div>
+    </div>
+</section>
+@endif
 @endsection

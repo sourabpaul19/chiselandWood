@@ -19,6 +19,7 @@ class WebEntry extends Model
         'idea'        => ['Living space idea', 'Living space ideas', 'living-space-ideas', 'fa-couch'],
         'project'     => ['Portfolio project', 'Portfolio', 'portfolio', 'fa-images'],
         'catalogue'   => ['Catalogue', 'Catalogues', 'catalogues', 'fa-book-open'],
+        'product'     => ['Furniture collection', 'Furniture', 'furniture', 'fa-chair'],
         'post'        => ['Blog post', 'Blog', 'blog', 'fa-newspaper'],
         'testimonial' => ['Testimonial', 'Testimonials', null, 'fa-quote-left'],
         'team'        => ['Team member', 'Team', null, 'fa-user-tie'],
