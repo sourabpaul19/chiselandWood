@@ -40,7 +40,7 @@ class WebsiteTest extends TestCase
         }
 
         // home page carries the WordPress home sections, in the same order
-        $home->assertSeeInOrder(['Why <span class="hl">Chisel and Wood</span>', 'Every detail of your space', 'Spaces we have', 'End-to-end design',
+        $home->assertSeeInOrder(['Why Chisel and <span class="hl">Wood</span>', 'Every detail of your space', 'Spaces we have', 'End-to-end design',
             'Creative spaces that', 'Price estimator for', 'interior guide'], false);
 
         $this->get('/get-a-quote')->assertSee('interior solutions', false);

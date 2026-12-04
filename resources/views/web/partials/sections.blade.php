@@ -68,14 +68,15 @@
 @break
 
 @case('partners')
+{{-- "Our trusted partners": small centred title between two hairlines, then a slow sliding row of plain greyscale logos (colour on hover) --}}
 @if($logos = Website::blocks('partners'))
-<section class="section tight">
+<section class="partners">
     <div class="wrap">
-        <p class="center" style="margin-bottom:30px" data-anim="up"><span class="tag">Our trusted partners</span></p>
+        <h2 class="partners-title" data-anim="up"><span>Our <b class="hl">{{ count($logos) }}+</b> Trusted Partner Brands</span></h2>
     </div>
-    <div class="marquee" aria-label="Partner brands">
-        <div class="marquee-track">
-            @foreach(array_merge($logos, $logos) as $k => $l)<div class="logo-tile" @if($k >= count($logos)) aria-hidden="true" @endif><img src="{{ Website::img($l) }}" alt="{{ $k < count($logos) ? 'Partner brand' : '' }}" loading="lazy"></div>@endforeach
+    <div class="partners-strip" aria-label="Partner brands">
+        <div class="partners-track">
+            @foreach(array_merge($logos, $logos) as $k => $l)<div class="partners-item" @if($k >= count($logos)) aria-hidden="true" @endif><img src="{{ Website::img($l) }}" alt="{{ $k < count($logos) ? 'Partner brand' : '' }}" loading="lazy"></div>@endforeach
         </div>
     </div>
 </section>

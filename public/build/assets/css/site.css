@@ -1018,23 +1018,7 @@ html, body { overflow-x: clip; }  /* clip, not hidden: hidden makes body a scrol
 @media (max-width: 767px) { .v5-services-word { left: 10px; font-size: 120px; } }
 
 /* ---- WordPress sections on the home page (why, what we do, offer, creative spaces, estimators, guide) ---- */
-.v5-why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
-.v5-why-item { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg, 18px); padding: 30px 26px; display: flex; align-items: center; gap: 18px; min-height: 120px; transition: border-color .3s, transform .3s, box-shadow .3s; }
-.v5-why-item:hover { border-color: var(--gold-text); transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-.v5-why-ico { flex: 0 0 60px; height: 60px; border-radius: 50%; background: var(--gold-50); display: grid; place-items: center; }
-.v5-why-ico img { width: 32px; height: 32px; object-fit: contain; }
-.v5-why-item h3 { margin: 0; font: 400 20px/1.25 var(--display); color: var(--ink); }
 
-.v5-wwd-grid { display: grid; grid-template-columns: 1.05fr .95fr; gap: clamp(40px, 6vw, 100px); align-items: center; }
-.v5-wwd .tag { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2); color: #fff; }
-.v5-wwd h2 { margin: 20px 0 18px; }
-.v5-wwd-text { color: #c9c8cd; max-width: 620px; }
-.v5-wwd-list { list-style: none; padding: 0; margin: 30px 0 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.v5-wwd-list li { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid rgba(255, 255, 255, .14); border-radius: 14px; color: #fff; font: 400 17px/1.3 var(--display); background: rgba(255, 255, 255, .03); }
-.v5-wwd-ico { flex: 0 0 42px; height: 42px; border-radius: 50%; background: #fff; display: grid; place-items: center; }
-.v5-wwd-ico img { width: 24px; height: 24px; object-fit: contain; }
-.v5-wwd-img { border-radius: var(--r-xl); overflow: hidden; aspect-ratio: 4 / 4.6; }
-.v5-wwd-img img { width: 100%; height: 100%; object-fit: cover; }
 
 .v5-projects-head { padding-top: clamp(70px, 9vw, 130px); }
 
@@ -1074,13 +1058,12 @@ html, body { overflow-x: clip; }  /* clip, not hidden: hidden makes body a scrol
 .v5-guide-box h2 { margin: 0 0 8px; font-size: clamp(28px, 3vw, 44px); }
 .v5-guide-box p { margin: 0; color: var(--text); }
 
-@media (max-width: 1200px) { .v5-why-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 960px) {
-  .v5-wwd-grid, .v5-offer-grid, .v5-creative-grid { grid-template-columns: 1fr; }
+  .v5-offer-grid, .v5-creative-grid { grid-template-columns: 1fr; }
   .v5-offer-media { order: -1; aspect-ratio: 16 / 11; }
   .v5-guide-box { grid-template-columns: 1fr; text-align: left; }
 }
-@media (max-width: 600px) { .v5-why-grid, .v5-wwd-list { grid-template-columns: 1fr; } .v5-why-item { min-height: 0; padding: 20px; } }
+
 
 /* ======================================================================
    Contrast (WCAG AA): the brand gold #c39a5f is only 2.4:1 on the light
@@ -1110,11 +1093,88 @@ body:not(.light-head) .site-header:not(.is-solid) { --gold-text: var(--gold); }
 @media (max-width: 960px) { .hero2 .slide::after { background: linear-gradient(180deg, rgba(12, 12, 13, .6) 0%, rgba(12, 12, 13, .55) 50%, rgba(12, 12, 13, .8) 100%); } }
 /* phones: two per row instead of one long column */
 @media (max-width: 600px) {
-  .v5-why-grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .v5-why-item { flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px 16px; }
-  .v5-why-ico { flex-basis: auto; width: 48px; height: 48px; } .v5-why-ico img { width: 26px; height: 26px; }
-  .v5-why-item h3 { font-size: 17px; }
   .v5-counter-grid { grid-template-columns: 1fr 1fr; gap: 28px 16px; }
   .v5-counter h3 { font-size: 44px; }
 }
-.v5-wwd-ico { background: var(--gold); } /* the imported "what we do" icons are white */
+
+/* ---- "Why Chisel and Wood" - the old WordPress layout ---- */
+.why-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; flex-wrap: wrap; margin-bottom: 60px; }
+.why-head > div { max-width: 680px; }
+.why-head h2 { margin: 20px 0 0; }
+.why-head p { max-width: 420px; margin: 0; color: var(--text); }
+.why-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+.why-card { position: relative; overflow: hidden; min-height: 230px; display: flex; flex-direction: column; justify-content: space-between; padding: 32px; background: #fff; border-radius: 22px; transition: transform .35s ease, box-shadow .35s ease; }
+.why-card:hover { transform: translateY(-6px); box-shadow: 0 20px 50px -25px rgba(20, 20, 20, .25); }
+.why-ico { width: 66px; height: 66px; border-radius: 18px; background: var(--gold); display: inline-flex; align-items: center; justify-content: center; transition: background .3s ease; }
+.why-ico img { width: 36px; height: 36px; object-fit: contain; filter: brightness(0) invert(1); }
+.why-card:hover .why-ico { background: var(--ink); }
+.why-card h3 { margin: 28px 0 0; font: 400 22px/1.25 var(--display); color: var(--ink); text-transform: none; }
+.why-card[data-anim].in:hover { transform: translateY(-6px); }
+@media (max-width: 1199px) { .why-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 767px) {
+  .why-head { margin-bottom: 40px; gap: 18px; }
+  .why-grid { gap: 14px; }
+  .why-card { min-height: 190px; padding: 24px; }
+  .why-card h3 { font-size: 18px; }
+}
+@media (max-width: 480px) { .why-grid { grid-template-columns: 1fr; } }
+.why-card.in { transition: transform .35s ease, box-shadow .35s ease, opacity 1s; transition-delay: 0s; }
+.why-head h2 { text-transform: none; }
+
+/* ---- "Our trusted partners" - the old WordPress logo strip ---- */
+.partners { padding-bottom: clamp(60px, 8vw, 100px); }
+.partners .chead { margin-bottom: 40px; }
+.partners-strip { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.partners-track { display: flex; gap: 20px; width: max-content; animation: partners-slide 90s linear infinite; }
+.partners-strip:hover .partners-track { animation-play-state: paused; }
+.partners-item { width: 180px; height: 100px; flex-shrink: 0; background: #fff; border-radius: 14px; display: flex; align-items: center; justify-content: center; padding: 18px; }
+.partners-item img { max-width: 100%; max-height: 100%; object-fit: contain; filter: grayscale(1); opacity: .7; transition: all .3s ease; }
+.partners-item:hover img { filter: none; opacity: 1; }
+@keyframes partners-slide { to { transform: translateX(calc(-50% - 10px)); } }
+@media (max-width: 767px) { .partners-item { width: 140px; height: 80px; padding: 14px; } }
+@media (prefers-reduced-motion: reduce) { .partners-track { animation: none; } .partners-strip { overflow-x: auto; } }
+.partners .chead h2 { text-transform: none; }
+
+/* ---- "What we do": dark split with a dimmed photo behind and a large rounded photo ---- */
+.wwd { --gold-text: var(--gold); position: relative; overflow: hidden; background: #1c1c1d; color: #d3d2d7; padding: clamp(40px, 3vw, 46px) 0; }
+.wwd-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .16; filter: grayscale(1); }
+.wwd::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(20, 20, 21, .9) 0%, rgba(20, 20, 21, .55) 55%, rgba(20, 20, 21, .3) 100%); }
+.wwd-word { position: absolute; left: 26%; bottom: -.24em; font: 400 clamp(160px, 19vw, 340px)/1 var(--display); color: rgba(255, 255, 255, .07); pointer-events: none; user-select: none; white-space: nowrap; }
+.wwd-dot { position: absolute; left: 28%; top: 15%; width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.wwd-grid { position: relative; z-index: 1; width: min(1770px, 100% - 2 * var(--gut)); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(40px, 6vw, 110px); align-items: center; }
+.wwd-text { padding-left: clamp(0px, 7vw, 130px); }
+.wwd .tag { background: transparent; border-color: rgba(255, 255, 255, .28); color: #fff; }
+.wwd h2 { color: #fff; margin: 26px 0 34px; font-size: clamp(38px, 3.6vw, 64px); line-height: 1.06; max-width: 13ch; }
+.wwd-list { list-style: none; margin: 0 0 34px; padding: 0; display: grid; grid-template-columns: repeat(2, max-content); gap: 14px 56px; }
+.wwd-list li { display: flex; align-items: center; gap: 12px; color: #fff; font-size: 17px; }
+.wwd-list i { color: var(--gold); font-size: 14px; }
+.wwd p { max-width: 470px; margin: 0 0 44px; line-height: 1.75; color: #d3d2d7; }
+.wwd-img { border-radius: 30px; overflow: hidden; aspect-ratio: 1 / .99; }
+.wwd-img img { width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 1200px) { .wwd-text { padding-left: 0; } .wwd-list { grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+@media (max-width: 960px) {
+  .wwd { padding: clamp(60px, 9vw, 90px) 0; }
+  .wwd-grid { grid-template-columns: 1fr; }
+  .wwd-img { aspect-ratio: 4 / 3; border-radius: 22px; }
+  .wwd-dot { display: none; } .wwd-word { left: 0; }
+}
+@media (max-width: 480px) { .wwd-list { grid-template-columns: 1fr; } }
+.wwd h2 { max-width: 15ch; }
+
+/* ---- partners, second version: title between hairlines + small plain logos on light grey ---- */
+.partners { background: var(--bg-2); padding: clamp(40px, 4vw, 56px) 0 clamp(44px, 5vw, 70px); }
+.partners-title { display: flex; align-items: center; gap: 24px; margin: 0 auto clamp(30px, 3.5vw, 50px); max-width: 1340px; font: 400 clamp(18px, 1.5vw, 22px)/1.2 var(--display); color: var(--ink); text-transform: none; text-align: center; }
+.partners-title::before, .partners-title::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
+.partners-title b { font-weight: inherit; }
+.partners-track { gap: clamp(40px, 5vw, 90px); align-items: center; animation-duration: 120s; }
+.partners-item { width: auto; height: 64px; padding: 0; background: transparent; border-radius: 0; }
+.partners-item img { width: auto; height: 100%; max-width: 170px; max-height: 64px; mix-blend-mode: multiply; }
+@keyframes partners-slide { to { transform: translateX(calc(-50% - clamp(20px, 2.5vw, 45px))); } }
+@media (max-width: 767px) { .partners-item { height: 48px; } .partners-item img { max-height: 48px; max-width: 130px; } .partners-title { gap: 14px; } }
+/* "Why choose us" numbers drawn like the "How we work" steps */
+.why-card h3 { position: relative; z-index: 1; padding-right: 64px; }
+.why-card h3 em { font-style: normal; color: var(--gold-text); }
+.why-ico { position: relative; z-index: 1; }
+.why-big { position: absolute; right: 10px; bottom: -14px; font: 400 92px/1 var(--display); color: rgba(28, 28, 29, .06); pointer-events: none; transition: color .35s ease; }
+.why-card:hover .why-big { color: rgba(28, 28, 29, .1); }
+@media (max-width: 767px) { .why-big { font-size: 76px; } .why-card h3 { padding-right: 52px; } }

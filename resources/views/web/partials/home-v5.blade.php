@@ -20,25 +20,24 @@
     $nlSent = session('enquiry_sent') && session('enquiry_form') === 'quote';
 @endphp
 
-{{-- 1. logo strip --}}
-@if($logos)
-<div class="v5-logos">
-    <div class="marquee" aria-label="Brands we work with">
-        <div class="marquee-track">@foreach(array_merge($logos, $logos) as $k => $l)<div class="logo-tile" @if($k >= count($logos)) aria-hidden="true" @endif><img src="{{ Website::img($l) }}" alt="{{ $k < count($logos) ? 'Partner brand' : '' }}" loading="lazy"></div>@endforeach</div>
-    </div>
-</div>
-@endif
-
-{{-- WordPress: "Why Chisel and Wood" - eight promises with icons --}}
+{{-- WordPress: "Why Chisel and Wood" - same layout as the old site: split heading, eight numbered cards with gold icon tiles --}}
 @if($why = Website::blocks('why'))
-<section class="section v5-why">
+<section class="section v5-why" id="why-chisel">
     <div class="wrap">
-        @include('web.partials.shead', ['tag' => 'Why Chisel & Wood', 'title' => 'Why *Chisel and Wood*', 'text' => 'Craftsmanship, honest pricing and a team that stays with you long after installation - here is what every Chisel & Wood home comes with.'])
-        <div class="v5-why-grid" data-stagger="up">
-            @foreach($why as $w)
-                <div class="v5-why-item">
-                    <span class="v5-why-ico">@if(! empty($w['icon']))<img src="{{ Website::img($w['icon']) }}" alt="" loading="lazy">@endif</span>
-                    <h3>{{ $w['title'] }}</h3>
+        <div class="why-head">
+            <div>
+                <span class="tag" data-anim="up">Why choose us</span>
+                <h2 data-anim="up" style="--d:.1s">Why Chisel and <span class="hl">Wood</span></h2>
+            </div>
+            <p data-anim="up" style="--d:.2s">Craftsmanship, honest pricing and a team that stays with you long after installation - here is what every Chisel &amp; Wood home comes with.</p>
+        </div>
+        <div class="why-grid">
+            @foreach($why as $i => $w)
+                <div class="why-card" data-anim="up" style="--d:{{ ($i % 4) * .08 }}s">
+                    <span class="why-ico">@if(! empty($w['icon']))<img src="{{ Website::img($w['icon']) }}" alt="" loading="lazy">@endif</span>
+                    <h3><em>{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}.</em> {{ $w['title'] }}</h3>
+                    {{-- same numbering as "How we work": gold "01." before the title + a large faint number in the corner --}}
+                    <span class="why-big" aria-hidden="true">{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</span>
                 </div>
             @endforeach
         </div>
@@ -75,23 +74,24 @@
 </section>
 @endif
 
-{{-- WordPress: "What we do" - dark split, six services and a photo --}}
-@php $wwd = Website::blocks('what_we_do', []); @endphp
+{{-- WordPress: "What we do" - dark split: dimmed photo behind, heading + two-column tick list on the left, large rounded photo on the right --}}
+@php $wwd = Website::blocks('what_we_do', []); $wg = $wwd['gallery'] ?? []; @endphp
 @if(! empty($wwd['items']))
-<section class="section bg-dark v5-wwd">
-    <div class="wrap v5-wwd-grid">
-        <div>
+<section class="wwd">
+    <img class="wwd-bg" src="{{ Website::img($wg[4] ?? null, 'hero-2.jpg') }}" alt="" loading="lazy">
+    <span class="wwd-word" aria-hidden="true">design</span>
+    <span class="wwd-dot" aria-hidden="true"></span>
+    <div class="wrap wwd-grid">
+        <div class="wwd-text">
             <span class="tag" data-anim="up">What we do</span>
-            <h2 data-anim="up" style="--d:.1s">Every detail of your space, <span class="hl">planned</span></h2>
-            @if(! empty($wwd['text']))<p class="v5-wwd-text" data-anim="up" style="--d:.2s">{{ $wwd['text'] }}</p>@endif
-            <ul class="v5-wwd-list" data-stagger="up">
-                @foreach($wwd['items'] as $it)
-                    <li><span class="v5-wwd-ico">@if(! empty($it['icon']))<img src="{{ Website::img($it['icon']) }}" alt="" loading="lazy">@endif</span>{{ $it['title'] }}</li>
-                @endforeach
+            <h2 data-anim="up" style="--d:.1s">Every detail of your space, <span class="hl">planned and crafted</span></h2>
+            <ul class="wwd-list" data-stagger="up">
+                @foreach($wwd['items'] as $it)<li><i class="fa-solid fa-check" aria-hidden="true"></i>{{ $it['title'] }}</li>@endforeach
             </ul>
-            <a class="btn btn-gold" href="{{ route('web.get-a-quote') }}" data-consult="Talk to a designer" data-anim="up">Talk to a designer <i class="arr fa-solid fa-arrow-right"></i></a>
+            @if(! empty($wwd['text']))<p data-anim="up">{{ $wwd['text'] }}</p>@endif
+            <a class="btn btn-line" href="{{ route('web.get-a-quote') }}" data-consult="Talk to a designer" data-anim="up">Talk to a designer <i class="arr fa-solid fa-arrow-right"></i></a>
         </div>
-        <div class="v5-wwd-img" data-anim="left"><img src="{{ Website::img($wwd['gallery'][2] ?? null, 'hero-2.jpg') }}" alt="An interior designed by Chisel & Wood" loading="lazy"></div>
+        <div class="wwd-img" data-anim="zoom"><img src="{{ Website::img($wg[2] ?? null, 'hero-2.jpg') }}" alt="A living room designed by Chisel & Wood" loading="lazy"></div>
     </div>
 </section>
 @endif
@@ -267,6 +267,9 @@
     </div>
 </section>
 @endif
+
+{{-- partner logos, right below the testimonials --}}
+@include('web.partials.sections', ['only' => ['partners']])
 
 {{-- 9. FAQ: numbered accordion + "still have questions" card --}}
 @if($faqs)
