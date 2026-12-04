@@ -28,6 +28,26 @@ class WebsiteTest extends TestCase
         $this->get('/price-estimator/garage')->assertNotFound();
     }
 
+    /** Header and footer menus mirror the old WordPress site; its page sections exist in the new design. */
+    public function test_menus_and_sections_match_the_wordpress_site(): void
+    {
+        $home = $this->get('/')->assertOk();
+        $home->assertSeeInOrder(['Interior Design Studio', 'Be a Perfect Partner', 'Living Space Ideas', 'Product', 'Company', 'Contact Us']);
+        $home->assertSeeInOrder(['About Us', 'Why us', 'Blogs', 'Career']);
+        $home->assertSeeInOrder(['Quick Links', 'Privacy Policy', 'Our Catalogues', 'Visit Us At']);
+        if ($cat = WebEntry::live('catalogue')->ordered()->first()) {
+            $home->assertSee($cat->url(), false);          // Product drop-down lists the catalogues
+        }
+
+        // home page carries the WordPress home sections, in the same order
+        $home->assertSeeInOrder(['Why <span class="hl">Chisel and Wood</span>', 'Every detail of your space', 'Spaces we have', 'End-to-end design',
+            'Creative spaces that', 'Price estimator for', 'interior guide'], false);
+
+        $this->get('/get-a-quote')->assertSee('interior solutions', false);
+        $this->get('/about')->assertSee('every budget', false);
+        $this->get('/partner-with-us')->assertSee('our clients', false);
+    }
+
     public function test_entry_pages_show_only_published_content(): void
     {
         $live = WebEntry::create(['type' => 'idea', 'title' => 'Test Lounge Idea', 'body' => 'A calm lounge.', 'is_published' => true]);
@@ -55,9 +75,21 @@ class WebsiteTest extends TestCase
         $this->from('/contact')->post('/enquiry', $this->form())->assertRedirect('/contact')->assertSessionHas('enquiry_sent');
         $lead = Lead::where('phone', '+919830011122')->latest('id')->first();
         $this->assertNotNull($lead);
-        $this->assertSame('Website', $lead->leadSource?->name ?? \IlluminateSupportFacadesDB::table('lead_sources')->where('id', $lead->lead_source_id)->value('name'));
+        $this->assertSame('Website', \Illuminate\Support\Facades\DB::table('lead_sources')->where('id', $lead->lead_source_id)->value('name'));
         $this->assertStringContainsString('Need a 3BHK done', $lead->requirements);
         $this->assertStringContainsString('Website form: Contact form', $lead->notes);
+    }
+
+    public function test_home_banner_form_creates_a_hot_lead(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Designs for every budget')->assertSee('name="form" value="banner"', false);
+        $this->from('/')->post('/enquiry', $this->form(['form' => 'banner', 'phone' => '9830077788', 'pincode' => '700156', 'subject' => 'Home banner', 'message' => null]))
+            ->assertRedirect('/')->assertSessionHas('enquiry_form', 'banner');
+        $lead = Lead::where('phone', '9830077788')->latest('id')->firstOrFail();
+        $this->assertSame('hot', $lead->priority);
+        $this->assertSame('700156', $lead->pincode);
+        $this->assertStringContainsString('Website form: Home banner', $lead->notes);
+        $this->get('/')->assertSee('We have your details');   // the banner shows the thank-you message after sending
     }
 
     public function test_estimator_details_reach_the_lead_and_double_sends_are_ignored(): void

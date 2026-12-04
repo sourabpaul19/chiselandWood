@@ -40,6 +40,11 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+        // Website admin (/website-admin): its own accounts, separate from the ERP portal users
+        'webadmin' => [
+            'driver' => 'session',
+            'provider' => 'web_admins',
+        ],
     ],
 
     /*
@@ -63,6 +68,10 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', App\Models\User::class),
+        ],
+        'web_admins' => [
+            'driver' => 'eloquent',
+            'model' => App\Models\WebAdmin::class,
         ],
 
         // 'users' => [

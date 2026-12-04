@@ -56,6 +56,6 @@ class WebHtml
     {
         $t = trim(preg_replace('/\s+/', ' ', html_entity_decode(strip_tags(str_replace(['\\n', '<'], [' ', ' <'], (string) $html)))));
 
-        return \Illuminate\Support\Str::limit($t, $limit);
+        return \Illuminate\Support\Str::limit($t, $limit, '…', preserveWords: true);   // never cut a word in half
     }
 }

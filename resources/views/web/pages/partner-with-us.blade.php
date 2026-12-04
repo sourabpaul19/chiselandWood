@@ -13,7 +13,7 @@
 @include('web.partials.banner', ['title' => 'Who can be a perfect partner?', 'text' => Website::blocks('tagline.text'), 'image' => asset('build/assets/images/site/partner-1.jpg'), 'current' => 'Partner with us'])
 
 @if($types)
-<section class="section">
+<section class="section sk sk-facade">
     <span class="wm light" style="top:20px" aria-hidden="true">partner</span>
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Partner with us', 'title' => "Let's elevate *interior design* together", 'text' => 'We work with businesses that share our commitment to quality and creativity.'])
@@ -33,7 +33,7 @@
 </section>
 @endif
 
-<section class="section bg-2" id="apply">
+<section class="section bg-2 sk sk-floorplan" id="apply">
     <div class="wrap split" style="align-items:start">
         <div>
             <span class="tag" data-anim="up">Suppliers &amp; contractors</span>
@@ -89,4 +89,7 @@
         </div>
     </div>
 </section>
+
+{{-- WordPress: "What our Clients say?" --}}
+@include('web.partials.sections', ['only' => ['testimonials']])
 @endsection

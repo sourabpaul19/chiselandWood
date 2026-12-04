@@ -11,7 +11,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => $item->title, 'text' => $item->excerpt, 'image' => $item->coverUrl(), 'crumbs' => [[$plural, url($prefix)]]])
 
-<section class="section">
+<section class="section sk sk-tower-right">
     <div class="wrap detail">
         <div>
             <span class="tag" data-anim="up">{{ $item->category ?: $single }}</span>
@@ -51,7 +51,7 @@
 </section>
 
 @if($more->count())
-<section class="section bg-2">
+<section class="section bg-2 sk sk-house-wide">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'More ' . strtolower($plural), 'title' => 'You may *also like*'])
         <div class="grid g3" data-stagger="up">@foreach($more as $e) @include('web.partials.card', ['e' => $e]) @endforeach</div>

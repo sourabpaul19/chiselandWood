@@ -6,7 +6,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => Website::blocks('tagline.title') ?: 'Get a free quote', 'text' => Website::blocks('tagline.sub'), 'image' => asset('build/assets/images/site/hero-1.jpg'), 'current' => 'Get a quote'])
 
-<section class="section">
+<section class="section sk sk-tower-right">
     <div class="wrap split" style="align-items:start">
         <div>
             @include('web.partials.shead', ['tag' => 'Get a quote', 'title' => 'Designs for *every budget*', 'center' => false])
@@ -25,7 +25,7 @@
 </section>
 
 @if($why = Website::blocks('why'))
-<section class="section bg-2">
+<section class="section bg-2 sk sk-house-wide">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Why Chisel & Wood', 'title' => 'Why *Chisel and Wood*', 'center' => true])
         <div class="grid g4" data-stagger="up">
@@ -38,7 +38,7 @@
 @endif
 
 @if($hl)
-<section class="section" data-tabs>
+<section class="section sk sk-grid-floor" data-tabs>
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Design highlights', 'title' => 'Design *highlights*', 'center' => true])
         <div class="tabs" role="tablist">@foreach($hl as $i => $h)<button type="button" role="tab" class="{{ $i === 0 ? 'on' : '' }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">{{ $h['title'] }}</button>@endforeach</div>
@@ -51,5 +51,5 @@
 </section>
 @endif
 
-@include('web.partials.sections', ['only' => ['testimonials', 'partners'], 'testimonials' => $testimonials])
+@include('web.partials.sections', ['only' => ['solutions', 'testimonials', 'partners'], 'testimonials' => $testimonials])
 @endsection

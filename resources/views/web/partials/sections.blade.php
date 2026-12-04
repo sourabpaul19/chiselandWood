@@ -10,7 +10,7 @@
 
 @case('steps')
 @if($steps = Website::blocks('steps'))
-<section class="section">
+<section class="section sk sk-grid-floor">
     <span class="wm light" style="top:40px" aria-hidden="true">process</span>
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'How we work', 'title' => 'Five clear steps to your *dream home*', 'text' => 'One team designs, manufactures and installs - and you pay as the work progresses.'])
@@ -32,7 +32,7 @@
 
 @case('stats')
 @if($stats = Website::blocks('stats'))
-<section class="section tight">
+<section class="section tight sk sk-city">
     <div class="wrap">
         <div class="stats" data-stagger="up">
             @foreach($stats as $s)
@@ -45,8 +45,9 @@
 @break
 
 @case('testimonials')
-@if(isset($testimonials) && $testimonials->count())
-<section class="section bg-2">
+@php $testimonials ??= \App\Models\WebEntry::live('testimonial')->ordered()->take(8)->get(); @endphp
+@if($testimonials->count())
+<section class="section bg-2 sk sk-floorplan">
     <div class="wrap">
         <div class="shead">
             <div data-anim="left"><span class="tag">Client diaries</span></div>
@@ -83,7 +84,7 @@
 
 @case('estimators')
 @if($est = Website::blocks('estimators'))
-<section class="section bg-2">
+<section class="section bg-2 sk sk-house-wide">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Price estimator', 'title' => 'Calculate the *approximate cost* of your interiors', 'text' => 'Answer a few quick questions and a designer sends you an approximate cost - free.'])
         <div class="grid g5" data-stagger="up">
@@ -133,6 +134,75 @@
                     <a class="btn btn-gold" href="{{ route('web.get-a-quote') }}" data-consult="Dream home CTA">Book a free consultation <i class="arr fa-solid fa-arrow-right"></i></a></div>
             </div>
         </div>
+    </div>
+</section>
+@break
+
+{{-- end-to-end interior solutions (WordPress: About, Get a quote) --}}
+@case('solutions')
+@if($sol = Website::blocks('solutions'))
+<section class="section bg-2 sk sk-city">
+    <div class="wrap">
+        @include('web.partials.shead', ['tag' => 'Interior solutions', 'title' => 'End-to-end *interior solutions*', 'text' => 'Everything a home needs, designed, made and installed by one team.'])
+        <div class="tiles" data-stagger="zoom">
+            @foreach($sol as $s)<div class="tile icon">@if($s['image'])<img src="{{ Website::img($s['image']) }}" alt="" loading="lazy">@endif<span>{{ $s['title'] }}</span></div>@endforeach
+        </div>
+    </div>
+</section>
+@endif
+@break
+
+{{-- team members (WordPress: About, Career) --}}
+@case('team')
+@php $team ??= \App\Models\WebEntry::live('team')->ordered()->get(); @endphp
+@if($team->count())
+<section class="section sk sk-house">
+    <div class="wrap">
+        @include('web.partials.shead', ['tag' => 'Our team', 'title' => $teamTitle ?? 'Meet the *people* behind your home'])
+        <div class="team">
+            <div class="team-photo" id="team-photo" data-anim="left">@foreach($team as $m)<img src="{{ $m->coverUrl() ?: asset('build/assets/images/site/consult.jpg') }}" alt="{{ $m->title }}" loading="lazy">@endforeach</div>
+            <ul class="team-list" data-swap="team-photo" data-anim="right">
+                @foreach($team as $i => $m)
+                    <li tabindex="0"><small>{{ str_pad($i + 1, 2, '0', STR_PAD_LEFT) }}</small><b>{{ $m->title }}</b><span>{{ $m->meta('role') ?: 'Chisel & Wood' }}</span><i class="fa-solid fa-arrow-right" style="color:var(--gold)"></i>
+                        @if($m->summary(500))<p>{{ $m->summary(500) }}</p>@endif</li>
+                @endforeach
+            </ul>
+        </div>
+    </div>
+</section>
+@endif
+@break
+
+{{-- a strip of another content type, e.g. ['related' => ['idea', 'Living space *ideas*', 'Tag']] (WordPress: studio page shows ideas, ideas page shows projects) --}}
+@case('related')
+@php [$rType, $rTitle, $rTag] = $related; $rItems = \App\Models\WebEntry::live($rType)->ordered()->take(6)->get(); @endphp
+@if($rItems->count())
+<section class="section bg-2 sk sk-floorplan">
+    <div class="wrap">
+        <div class="shead">
+            <div data-anim="left"><span class="tag">{{ $rTag }}</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap">
+                <h2 data-anim="up" style="margin:0">{!! preg_replace('/\*(.+?)\*/', '<span class="hl">$1</span>', e($rTitle)) !!}</h2>
+                <a class="btn btn-gold" href="{{ route('web.' . $rType . '.index') }}" data-anim="up">View all <i class="arr fa-solid fa-arrow-right"></i></a>
+            </div>
+        </div>
+        <div class="grid g3" data-stagger="up">@foreach($rItems as $e) @include('web.partials.card', ['e' => $e]) @endforeach</div>
+    </div>
+</section>
+@endif
+@break
+
+{{-- "Designs for every budget" call-back form, shown on every WordPress page --}}
+@case('budget')
+<section class="section bg-2 sk sk-house-wide">
+    <div class="wrap split">
+        <div>
+            <span class="tag" data-anim="left">Get a quote</span>
+            <h2 data-anim="up" style="--d:.1s;margin-top:20px">Designs for <span class="hl">every budget</span></h2>
+            <p class="lead" data-anim="up" style="--d:.2s">Tell us about your home - a designer will call you back with ideas and an estimate that fits your budget.</p>
+            <ul class="ticks" data-anim="up" style="--d:.3s"><li>Free consultation and site visit</li><li>3D designs before work starts</li><li>Transparent, itemised quote</li></ul>
+        </div>
+        <div class="box" data-anim="right">@include('web.partials.form', ['form' => 'banner', 'button' => 'Get free quote', 'id' => 'budget'])</div>
     </div>
 </section>
 @break

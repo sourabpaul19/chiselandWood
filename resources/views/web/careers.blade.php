@@ -6,7 +6,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => 'Join our team', 'text' => 'Designers, project managers, sales and site professionals - grow with a team that designs, makes and installs.', 'image' => asset('build/assets/images/site/consult.jpg'), 'current' => 'Careers'])
 
-<section class="section">
+<section class="section sk sk-tower-left">
     <div class="wrap detail">
         <div>
             @include('web.partials.shead', ['tag' => 'Careers', 'title' => 'Build *beautiful homes* with us', 'center' => false])
@@ -39,4 +39,7 @@
         </aside>
     </div>
 </section>
+
+{{-- WordPress career page: team members and client testimonials --}}
+@include('web.partials.sections', ['only' => ['team', 'testimonials'], 'teamTitle' => 'The *team* you will work with'])
 @endsection

@@ -40,6 +40,7 @@ class Website
     public const FORMS = [
         'contact'          => ['Contact form', null, 'Residential'],
         'quote'            => ['Get a quote', null, 'Residential'],
+        'banner'           => ['Home banner - designs for every budget', null, 'Residential'],
         'consultation'     => ['Free consultation', null, 'Residential'],
         'catalogue'        => ['Catalogue enquiry', null, 'Retail'],
         'studio'           => ['Design studio enquiry', null, 'Residential'],
@@ -58,10 +59,91 @@ class Website
     /** Page sections imported from the old site (php artisan website:import-wp): data_get-style key, e.g. blocks('stats'). */
     public static function blocks(?string $key = null, $default = null)
     {
-        static $b = null;
-        $b ??= json_decode((string) setting('web_blocks'), true) ?: [];
+        // decoded once per saved value (re-read as soon as the setting changes)
+        static $raw = null, $b = [];
+        $now = (string) setting('web_blocks');
+        if ($now !== $raw) { $raw = $now; $b = json_decode($now, true) ?: []; }
 
         return $key === null ? $b : (data_get($b, $key) ?? $default);
+    }
+
+    /** Pages whose browser title and search description can be set in the website admin: route name => [label, path]. */
+    public const SEO_PAGES = [
+        'home' => ['Home', '/'],
+        'web.about' => ['About us', '/about'],
+        'web.why-us' => ['Why us', '/why-us'],
+        'web.studio.index' => ['Interior design studio', '/interior-design-studio'],
+        'web.idea.index' => ['Living space ideas', '/living-space-ideas'],
+        'web.project.index' => ['Portfolio', '/portfolio'],
+        'web.catalogue.index' => ['Catalogues', '/catalogues'],
+        'web.product.index' => ['Furniture', '/furniture'],
+        'web.post.index' => ['Blog', '/blog'],
+        'web.careers' => ['Careers', '/careers'],
+        'web.partner-with-us' => ['Partner with us', '/partner-with-us'],
+        'web.contact' => ['Contact', '/contact'],
+        'web.get-a-quote' => ['Get a quote', '/get-a-quote'],
+        'web.estimator' => ['Price estimators', '/price-estimator/home'],
+        'web.privacy-policy' => ['Privacy policy', '/privacy-policy'],
+    ];
+
+    /** Saved SEO overrides: route name => [title, description]. */
+    public static function seo(?string $route = null): array
+    {
+        static $raw = null, $s = [];
+        $now = (string) setting('web_seo');
+        if ($now !== $raw) { $raw = $now; $s = json_decode($now, true) ?: []; }
+
+        return $route === null ? $s : ($s[$route] ?? []);
+    }
+
+    /** The field definition for a section path (config/website_sections.php), or null. */
+    public static function field(string $path): ?array
+    {
+        static $map = null;
+        if ($map === null) {
+            $map = [];
+            foreach (config('website_sections', []) as $s) {
+                foreach ($s['fields'] as $k => $f) {
+                    $map[$k] = $f;
+                }
+            }
+        }
+
+        return $map[$path] ?? null;
+    }
+
+    /** A saved section value, else its default from the section schema. Use for headings and texts. */
+    public static function text(string $path, ?string $fallback = null): ?string
+    {
+        $v = self::blocks($path);
+        if (is_string($v) && trim($v) !== '') {
+            return $v;
+        }
+
+        return self::field($path)['default'] ?? $fallback;
+    }
+
+    /** A saved list, else its default; rows missing a field get the schema's per-row "fill" value. */
+    public static function rows(string $path): array
+    {
+        $f = self::field($path) ?? [];
+        $rows = self::blocks($path);
+        $rows = is_array($rows) && $rows ? array_values($rows) : ($f['default'] ?? []);
+        foreach ($f['fill'] ?? [] as $key => $values) {
+            foreach ($rows as $i => $row) {
+                if (! isset($row[$key]) || $row[$key] === '' || $row[$key] === null) {
+                    $rows[$i][$key] = $values[$i] ?? null;
+                }
+            }
+        }
+
+        return $rows;
+    }
+
+    /** Heading with *gold words*: escaped HTML ready to print with {!! !!}. */
+    public static function heading(string $path, ?string $fallback = null): string
+    {
+        return preg_replace('/\*(.+?)\*/', '<span class="hl">$1</span>', e((string) self::text($path, $fallback)));
     }
 
     /** Public URL of an imported image (null-safe). */

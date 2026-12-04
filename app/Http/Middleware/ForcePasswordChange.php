@@ -15,7 +15,7 @@ class ForcePasswordChange
 
     public function handle(Request $request, Closure $next)
     {
-        $user = $request->user();
+        $user = $request->user('web');   // portal users only - website-admin accounts (guard "webadmin") are never checked here
 
         if ($user && $user->must_change_password && !$request->routeIs(...self::ALLOWED)) {
             if ($request->expectsJson()) {

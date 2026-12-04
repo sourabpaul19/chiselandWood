@@ -5,7 +5,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => $job->title, 'text' => trim(implode(' · ', array_filter([$job->department, $job->location, $job->employment_type, $job->experience]))), 'image' => asset('build/assets/images/site/consult.jpg'), 'crumbs' => [['Careers', route('web.careers')]]])
 
-<section class="section">
+<section class="section sk sk-tower-left">
     <div class="wrap detail">
         <div>
             <span class="tag" data-anim="up">{{ $job->department ?: 'Open position' }}</span>

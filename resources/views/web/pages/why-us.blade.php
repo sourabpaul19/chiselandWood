@@ -10,7 +10,7 @@
 @include('web.partials.banner', ['title' => 'Why Chisel & Wood', 'text' => 'Your home interiors journey, from the first meeting to move-in day.', 'image' => asset('build/assets/images/site/handover.jpg'), 'current' => 'Why us'])
 
 @if($why = Website::blocks('why'))
-<section class="section" id="why">
+<section class="section sk sk-tower-left" id="why">
     <span class="wm light" style="top:20px" aria-hidden="true">quality</span>
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Why Chisel & Wood', 'title' => 'Why *Chisel & Wood*', 'text' => Website::blocks('tagline.text')])
@@ -44,7 +44,7 @@
 @endif
 
 @if($os = Website::blocks('offer_steps'))
-<section class="section" id="offer">
+<section class="section sk sk-house" id="offer">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'What we offer', 'title' => 'From *3D floor plan* to handover', 'text' => Website::blocks('offer.text')])
         <div class="grid g3" data-stagger="up">
@@ -62,5 +62,5 @@
 </section>
 @endif
 
-@include('web.partials.sections', ['only' => ['steps', 'stats', 'testimonials', 'cta'], 'testimonials' => $testimonials])
+@include('web.partials.sections', ['only' => ['steps', 'stats', 'testimonials', 'budget'], 'testimonials' => $testimonials])
 @endsection

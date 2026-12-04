@@ -6,7 +6,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => "Let's connect", 'text' => "We'd be delighted to hear from you. Fill in the form or mail us your requirements.", 'image' => asset('build/assets/images/site/consult.jpg'), 'current' => 'Contact us'])
 
-<section class="section">
+<section class="section sk sk-house">
     <div class="wrap split" style="align-items:start">
         <div>
             @include('web.partials.shead', ['tag' => 'Contact us', 'title' => 'Talk to *our team*', 'center' => false])
@@ -25,7 +25,7 @@
 </section>
 
 @if($cities)
-<section class="section tight bg-2">
+<section class="section tight bg-2 sk sk-city">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Where we work', 'title' => 'Visit us in *these cities*', 'center' => true])
         <div class="cities" style="justify-content:center" data-stagger="zoom">@foreach($cities as $c)<span><i class="fa-solid fa-location-dot" style="color:var(--gold)"></i> {{ $c }}</span>@endforeach</div>

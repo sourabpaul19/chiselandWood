@@ -50,6 +50,7 @@ use App\Http\Controllers\Admin\ServiceInvoiceController;
 
 // Public website (Phase 9 - replaces WordPress). The portal itself starts at /login.
 require __DIR__ . '/website.php';
+require __DIR__ . '/webadmin.php';   // separate website admin at /website-admin
 
 // Generic "home" for signed-in users (Laravel sends signed-in visitors of /login here): go to your own portal.
 Route::get('/dashboard', function () {

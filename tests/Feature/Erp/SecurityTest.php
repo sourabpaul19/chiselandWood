@@ -19,7 +19,7 @@ class SecurityTest extends TestCase
             // the public website (routes/website.php) is meant to be open: its pages are named web.*, plus the old WordPress redirects
             $public = str_starts_with((string) $r->getName(), 'web.') || $r->getName() === 'home'
                 || str_contains((string) $r->getActionName(), 'RedirectController');
-            if (!preg_match('/auth|api\.token|guest|signed/', $mw) && !$public && !in_array($uri, ['up', 'admin/logout'], true) && !str_starts_with($uri, 'storage/')) {
+            if (!preg_match('/auth|api\.token|guest|signed|webadmin/', $mw) && !$public && !in_array($uri, ['up', 'admin/logout'], true) && !str_starts_with($uri, 'storage/')) {
                 $open[] = $uri;
             }
         }

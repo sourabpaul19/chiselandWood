@@ -15,7 +15,7 @@ class RoleMiddleware
      */
     public function handle($request, Closure $next, ...$roles)
     {
-        if (!auth()->check() || !in_array(auth()->user()->role, $roles, true)) {
+        if (!auth('web')->check() || !in_array(auth('web')->user()->role, $roles, true)) {
             abort(403);
         }
 

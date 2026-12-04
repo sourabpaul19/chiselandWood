@@ -25,7 +25,7 @@
     </div>
 </div>
 
-<section class="section" style="padding-top:30px">
+<section class="section sk sk-floorplan" style="padding-top:30px">
     <div class="wrap">
         @if($sent)
             <div class="box center" style="max-width:640px;margin:auto">

@@ -147,8 +147,7 @@
                     <i><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2a2a2a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-chevron-right"><polyline points="9 18 15 12 9 6"></polyline></svg></i>
                 </a>
                 <ul class="sub_menu">
-                    <li><a href="{{ route('admin.website.index') }}">Website Content</a></li>
-                    <li><a href="{{ route('admin.website.settings') }}">Site Details</a></li>
+                    <li><a href="{{ route('webadmin.dashboard') }}" target="_blank" rel="noopener">Website Admin <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px"></i></a></li>
                     <li><a href="{{ route('home') }}" target="_blank" rel="noopener">View Website <i class="fa-solid fa-arrow-up-right-from-square" style="font-size:10px"></i></a></li>
                 </ul>
             </li>

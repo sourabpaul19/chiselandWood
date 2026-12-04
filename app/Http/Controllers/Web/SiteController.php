@@ -15,7 +15,7 @@ class SiteController extends Controller
         $q = fn (string $type, int $n) => WebEntry::live($type)->ordered()->take($n)->get();
 
         return view('web.home', [
-            'studio' => $q('studio', 6), 'ideas' => $q('idea', 6), 'projects' => $q('project', 6),
+            'studio' => $q('studio', 12), 'ideas' => $q('idea', 12), 'projects' => $q('project', 6),
             'catalogues' => $q('catalogue', 8), 'products' => $q('product', 4), 'testimonials' => $q('testimonial', 8), 'posts' => $q('post', 3), 'team' => $q('team', 6),
         ]);
     }

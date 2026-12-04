@@ -102,3 +102,17 @@ do not copy any WordPress file into the new setup.
    permanently to the new pages, so search results and shared links keep working. Submit `https://chiselandwood.in/sitemap.xml`
    in Google Search Console, and ask Google to remove the spam URLs.
 5. In the portal: **Sales → Website → Site details** - set the real phone, WhatsApp, email and social links.
+
+## Website admin (/website-admin)
+
+The public website has its own admin at `/website-admin`, with its **own accounts** (table `web_admins`), separate from the
+ERP portal. Portal users cannot sign in there and website editors never see the ERP.
+
+- Create the first account on the server (asks for the password, hidden):
+  `php artisan webadmin:create you@example.com --name="Your Name"` (add `--role=editor` for an editor).
+  Running it again for the same email resets that password.
+- Administrators manage other website-admin accounts under *Admin users*; editors can do everything else.
+- What it manages: page sections (banner slides, headings, FAQs, counters, logos, about/why-us/partner blocks …),
+  content items, website enquiries (read-only view of the Leads the forms create, CSV export), careers and CVs,
+  contact details & social links, and per-page SEO titles/descriptions.
+- Section texts are stored in the `web_blocks` setting; the defaults live in `config/website_sections.php`.

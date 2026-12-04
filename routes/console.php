@@ -73,3 +73,20 @@ Artisan::command('db:export-for-server {--path= : where to write the .sql (defau
     $this->info("Clean export written: $out");
     $this->line(sprintf('%d tables, %.1f MB. Import it on the server into an EMPTY database (phpMyAdmin → Import).', $tables, filesize($out) / 1048576));
 })->purpose('Write a clean .sql export of this database for uploading to the live server');
+
+// Website admin (/website-admin): create or reset an account. The password is asked for (hidden) unless --password is given.
+Artisan::command('webadmin:create {email} {--name=} {--role=admin} {--password=}', function () {
+    $email = strtolower(trim($this->argument('email')));
+    if (! filter_var($email, FILTER_VALIDATE_EMAIL)) { $this->error('That is not a valid email address.'); return 1; }
+    $role = $this->option('role');
+    if (! array_key_exists($role, \App\Models\WebAdmin::ROLES)) { $this->error('Role must be admin or editor.'); return 1; }
+    $password = $this->option('password') ?: $this->secret('Password (at least 10 characters, letters and numbers)');
+    if (! is_string($password) || strlen($password) < 10 || ! preg_match('/[A-Za-z]/', $password) || ! preg_match('/\d/', $password)) {
+        $this->error('Password must be at least 10 characters and contain letters and numbers.'); return 1;
+    }
+    $admin = \App\Models\WebAdmin::firstOrNew(['email' => $email]);
+    $admin->fill(['name' => $this->option('name') ?: ($admin->name ?: \Illuminate\Support\Str::before($email, '@')), 'role' => $role, 'is_active' => true]);
+    $admin->password = $password;
+    $admin->save();
+    $this->info(($admin->wasRecentlyCreated ? 'Created' : 'Updated') . " website admin {$email} ({$role}). Sign in at " . url('/website-admin'));
+})->purpose('Create (or reset the password of) a website-admin account for /website-admin');

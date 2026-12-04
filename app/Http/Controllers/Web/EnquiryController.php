@@ -77,7 +77,7 @@ class EnquiryController extends Controller
             'lead_status_id' => DB::table('lead_statuses')->where('name', 'New')->value('id') ?? DB::table('lead_statuses')->orderBy('id')->value('id'),
             'lead_type' => $projectType === 'Modular Kitchen' ? 'Modular Kitchen' : $leadType,
             'inquiry_date' => today(),
-            'priority' => str_starts_with($form, 'estimate') || $form === 'quote' ? 'hot' : 'warm',
+            'priority' => str_starts_with($form, 'estimate') || in_array($form, ['quote', 'banner'], true) ? 'hot' : 'warm',
             'status' => 'active',
             'notes' => 'Website form: ' . $label . ' · page ' . mb_strimwidth((string) $r->headers->get('referer', url('/')), 0, 180),
         ]));

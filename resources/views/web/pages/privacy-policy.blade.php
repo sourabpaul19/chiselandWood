@@ -4,7 +4,7 @@
 
 @section('content')
 @include('web.partials.banner', ['title' => 'Privacy policy', 'text' => 'How ' . $co . ' collects and uses your information.'])
-<section class="section">
+<section class="section sk sk-house-wide">
     <div class="wrap" style="max-width:860px">
         <div class="box prose">
             <h2 style="margin-top:0">What we collect</h2>

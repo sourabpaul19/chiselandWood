@@ -2,26 +2,30 @@
     use App\Support\Website;
     $title = trim($__env->yieldContent('title'));
     $desc = trim($__env->yieldContent('description')) ?: 'Chisel & Wood - interior designers and furniture manufacturers. Design, furniture and turnkey execution for homes, offices and hospitality.';
+    // SEO set in the website admin wins over the page's built-in title and description
+    $seo = Website::seo((string) request()->route()?->getName());
+    $seoTitle = $seo['title'] ?? null;
+    $desc = $seo['description'] ?? $desc;
+    // Same header menu as the WordPress site: single links and two drop-downs (Product = the catalogues, Company)
+    $catalogueLinks = rescue(fn () => \App\Models\WebEntry::live('catalogue')->ordered()->get(['id', 'type', 'title', 'slug'])
+        ->map(fn ($c) => [trim(preg_replace('/[^\x20-\x7E].*$/u', '', $c->title)) ?: $c->title, $c->url()])->all(), [], false);
     $nav = [
-        ['Studio', [
-            ['Interior design studio', route('web.studio.index')],
-            ['Living space ideas', route('web.idea.index')],
-            ['Portfolio', route('web.project.index')],
-        ]],
-        ['Products', [
-            ['Furniture', route('web.product.index')],
-            ['Catalogues', route('web.catalogue.index')],
-            ['Home price estimator', route('web.estimator', 'home')],
-            ['Kitchen price estimator', route('web.estimator', 'kitchen')],
-        ]],
+        ['Interior Design Studio', route('web.studio.index'), 'web.studio.*'],
+        ['Be a Perfect Partner', route('web.partner-with-us'), 'web.partner-with-us'],
+        ['Living Space Ideas', route('web.idea.index'), 'web.idea.*'],
+        ['Product', [
+            ['All catalogues', route('web.catalogue.index')],
+            ...$catalogueLinks,
+        ], 'web.catalogue.*', true],
         ['Company', [
-            ['About us', route('web.about')],
+            ['About Us', route('web.about')],
             ['Why us', route('web.why-us')],
-            ['Partner with us', route('web.partner-with-us')],
-            ['Careers', route('web.careers')],
-            ['Blog', route('web.post.index')],
-        ]],
+            ['Blogs', route('web.post.index')],
+            ['Career', route('web.careers')],
+        ], 'web.about|web.why-us|web.post.*|web.careers*'],
+        ['Contact Us', route('web.contact'), 'web.contact'],
     ];
+    $navOn = fn ($pat) => collect(explode('|', $pat))->contains(fn ($p) => request()->routeIs($p));
     $wa = Website::whatsappHref();
     $tagline = Website::blocks('tagline.title') ?: 'Luxury that defines you';
 @endphp
@@ -30,7 +34,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ? $title . ' · Chisel & Wood' : 'Chisel & Wood · ' . $tagline }}</title>
+    <title>{{ $seoTitle ?: ($title ? $title . ' · Chisel & Wood' : 'Chisel & Wood · ' . $tagline) }}</title>
     <meta name="description" content="{{ $desc }}">
     <link rel="canonical" href="{{ url()->current() }}">
     <meta property="og:type" content="website">
@@ -52,26 +56,41 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="site-header">
-    <div class="wrap">
+    <div class="topline">
+        <div class="wrap">
+            <div class="tl-left">
+                <a href="{{ Website::telHref() }}"><i class="fa-solid fa-phone"></i> {{ Website::get('web_phone') }}</a>
+                <a href="mailto:{{ Website::get('web_email') }}"><i class="fa-regular fa-envelope"></i> {{ Website::get('web_email') }}</a>
+                @if($city = Website::blocks('cities.0'))<span class="tl-hide"><i class="fa-solid fa-location-dot"></i> {{ $city }}, India</span>@endif
+            </div>
+            <div class="tl-right">
+                @foreach(Website::socials() as $k => $u)<a href="{{ $u }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($k) }}"><i class="fa-brands fa-{{ $k === 'linkedin' ? 'linkedin-in' : ($k === 'facebook' ? 'facebook-f' : $k) }}"></i></a>@endforeach
+                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}"><i class="fa-regular fa-circle-user"></i> {{ auth()->check() ? 'My portal' : 'Portal login' }}</a>
+            </div>
+        </div>
+    </div>
+    <div class="wrap mainbar">
         <a class="brand" href="{{ route('home') }}" aria-label="Chisel & Wood home">
-            <img class="on-dark" src="{{ asset('build/assets/images/site/logo-white.png') }}" alt="Chisel & Wood" width="93" height="56">
-            <img class="on-light" src="{{ asset('build/assets/images/site/logo.png') }}" alt="" width="93" height="56">
+            <img class="on-dark" src="{{ asset('build/assets/images/site/logo-white.png') }}" alt="Chisel & Wood" width="110" height="66">
+            <img class="on-light" src="{{ asset('build/assets/images/site/logo.png') }}" alt="" width="110" height="66">
         </a>
         <nav class="nav" aria-label="Main">
             <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Home</a>
-            @foreach($nav as [$group, $links])
-                <div class="dd">
-                    <button type="button" aria-expanded="false">{{ $group }} <i class="fa-solid fa-chevron-down"></i></button>
-                    <div class="dd-menu">@foreach($links as [$l, $u])<a href="{{ $u }}">{{ $l }}</a>@endforeach</div>
-                </div>
+            @foreach($nav as $item)
+                @if(is_array($item[1]))
+                    <div class="dd{{ !empty($item[3]) ? ' dd-wide' : '' }}{{ $navOn($item[2]) ? ' is-on' : '' }}">
+                        <button type="button" aria-expanded="false">{{ $item[0] }} <i class="fa-solid fa-chevron-down"></i></button>
+                        <div class="dd-menu">@foreach($item[1] as [$l, $u])<a href="{{ $u }}">{{ $l }}</a>@endforeach</div>
+                    </div>
+                @else
+                    <a href="{{ $item[1] }}" @if($navOn($item[2])) aria-current="page" @endif>{{ $item[0] }}</a>
+                @endif
             @endforeach
-            <a href="{{ route('web.contact') }}" @if(request()->routeIs('web.contact')) aria-current="page" @endif>Contact Us</a>
         </nav>
         <div class="head-right">
             <a class="call" href="{{ Website::telHref() }}"><i class="fa-solid fa-phone-volume"></i><span><small>Call us</small><b>{{ Website::get('web_phone') }}</b></span></a>
-            <a class="btn btn-gold plain" href="{{ route('web.get-a-quote') }}" data-consult="Get a quote">Get A Quote</a>
-            <a class="icon-btn" href="{{ auth()->check() ? route('dashboard') : route('login') }}" title="{{ auth()->check() ? 'My portal' : 'Portal login' }}" aria-label="{{ auth()->check() ? 'My portal' : 'Portal login' }}"><i class="fa-regular fa-user"></i></a>
-            <button class="icon-btn" type="button" data-panel aria-label="Open menu" aria-controls="panel"><i class="fa-solid fa-grip"></i></button>
+            <a class="btn btn-gold" href="{{ route('web.get-a-quote') }}" data-consult="Get a quote">Get A Quote <i class="arr fa-solid fa-arrow-right"></i></a>
+            <button class="icon-btn menu-btn" type="button" data-panel aria-label="Open menu" aria-controls="panel"><span></span><span></span><span></span></button>
         </div>
     </div>
 </header>
@@ -85,12 +104,16 @@
         </div>
         <nav aria-label="Menu">
             <a href="{{ route('home') }}">Home <i class="fa-solid fa-arrow-right"></i></a>
-            @foreach($nav as [$group, $links])
-                <div class="grp">{{ $group }}</div>
-                @foreach($links as [$l, $u])<a href="{{ $u }}">{{ $l }} <i class="fa-solid fa-arrow-right"></i></a>@endforeach
+            @foreach($nav as $item)
+                @if(is_array($item[1]))
+                    <details class="grp-dd"><summary class="grp">{{ $item[0] }} <i class="fa-solid fa-chevron-down"></i></summary>
+                        @foreach($item[1] as [$l, $u])<a href="{{ $u }}">{{ $l }} <i class="fa-solid fa-arrow-right"></i></a>@endforeach
+                    </details>
+                @else
+                    <a href="{{ $item[1] }}">{{ $item[0] }} <i class="fa-solid fa-arrow-right"></i></a>
+                @endif
             @endforeach
-            <div class="grp">Talk to us</div>
-            <a href="{{ route('web.contact') }}">Contact us <i class="fa-solid fa-arrow-right"></i></a>
+            <a href="{{ route('web.get-a-quote') }}">Get a quote <i class="fa-solid fa-arrow-right"></i></a>
             <a href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'My portal' : 'Portal login' }} <i class="fa-regular fa-user"></i></a>
         </nav>
         <div class="info">
@@ -118,35 +141,44 @@
             <div>
                 <img class="logo" src="{{ asset('build/assets/images/site/logo-white.png') }}" alt="Chisel & Wood" width="110" height="66" loading="lazy">
                 <p style="color:#fff;font-family:var(--display);font-size:18px;margin-bottom:10px">{{ $tagline }}</p>
-                @if($addr = Website::address())<p>{{ $addr }}</p>@endif
+                @php($addr = Website::address())
+                <p>Interior designers and furniture makers - design, furniture and turnkey execution for homes, offices and hospitality.</p>
                 @if($s = Website::socials())
                     <div class="socials">@foreach($s as $k => $u)<a href="{{ $u }}" target="_blank" rel="noopener" aria-label="{{ ucfirst($k) }}"><i class="fa-brands fa-{{ $k === 'linkedin' ? 'linkedin-in' : ($k === 'facebook' ? 'facebook-f' : $k) }}"></i></a>@endforeach</div>
                 @endif
             </div>
+            {{-- same footer menus as the WordPress site: Quick Links, About Us, Company, Visit Us At --}}
             <div>
-                <h4>Explore</h4>
+                <h4>Quick Links</h4>
                 <ul>
-                    <li><a href="{{ route('web.studio.index') }}">Design studio</a></li>
-                    <li><a href="{{ route('web.idea.index') }}">Living space ideas</a></li>
+                    <li><a href="{{ route('web.idea.index') }}">Living Space Ideas</a></li>
+                    <li><a href="{{ route('web.studio.index') }}">Interior Design Studio</a></li>
                     <li><a href="{{ route('web.project.index') }}">Portfolio</a></li>
-                    <li><a href="{{ route('web.product.index') }}">Furniture</a></li>
-                    <li><a href="{{ route('web.catalogue.index') }}">Catalogues</a></li>
-                    <li><a href="{{ route('web.estimator', 'home') }}">Price estimator</a></li>
+                    <li><a href="{{ route('web.estimator', 'home') }}">Price Calculator</a></li>
+                    <li><a href="{{ route('web.privacy-policy') }}">Privacy Policy</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4>About Us</h4>
+                <ul>
+                    <li><a href="{{ route('web.about') }}">About Us</a></li>
+                    <li><a href="{{ route('web.catalogue.index') }}">Our Catalogues</a></li>
+                    <li><a href="{{ route('web.post.index') }}">Blogs</a></li>
+                    <li><a href="{{ route('web.why-us') }}">Why us</a></li>
                 </ul>
             </div>
             <div>
                 <h4>Company</h4>
                 <ul>
-                    <li><a href="{{ route('web.about') }}">About us</a></li>
-                    <li><a href="{{ route('web.why-us') }}">Why us</a></li>
-                    <li><a href="{{ route('web.partner-with-us') }}">Partner with us</a></li>
-                    <li><a href="{{ route('web.careers') }}">Careers</a></li>
-                    <li><a href="{{ route('web.post.index') }}">Blog</a></li>
-                    <li><a href="{{ route('web.contact') }}">Contact us</a></li>
+                    <li><a href="{{ route('web.careers') }}">Career</a></li>
+                    <li><a href="{{ route('web.partner-with-us') }}">Be a Perfect Partner</a></li>
+                    <li><a href="{{ route('web.get-a-quote') }}">Get a Quote</a></li>
+                    <li><a href="{{ route('web.contact') }}">Contact Us</a></li>
                 </ul>
             </div>
             <div>
-                <h4>Get in touch</h4>
+                <h4>Visit Us At</h4>
+                @if($addr)<p style="margin-bottom:14px">{{ $addr }}</p>@endif
                 <a class="big gold" href="{{ Website::telHref() }}">{{ Website::get('web_phone') }}</a>
                 @if(Website::get('web_phone2'))<a class="big" style="font-size:20px;margin-top:4px" href="tel:{{ preg_replace('/[^0-9+]/', '', Website::get('web_phone2')) }}">{{ Website::get('web_phone2') }}</a>@endif
                 <a class="big" style="margin-top:14px" href="mailto:{{ Website::get('web_email') }}">{{ Website::get('web_email') }}</a>

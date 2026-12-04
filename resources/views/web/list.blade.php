@@ -19,7 +19,7 @@
 @section('content')
 @include('web.partials.banner', ['title' => $plural, 'text' => $type === 'project' ? null : $intro[1], 'image' => $first?->coverUrl()])
 
-<section class="section">
+<section class="section sk sk-tower-right">
     <div class="wrap">
         @include('web.partials.shead', ['tag' => $plural, 'title' => $intro[0], 'text' => $type === 'project' ? $intro[1] : null])
 
@@ -63,7 +63,7 @@
 </section>
 
 @if($gallery)
-<section class="section bg-2" style="padding-top:clamp(50px,6vw,80px)">
+<section class="section bg-2 sk sk-city" style="padding-top:clamp(50px,6vw,80px)">
     <span class="wm light" style="top:10px" aria-hidden="true">gallery</span>
     <div class="wrap">
         @include('web.partials.shead', ['tag' => 'Project gallery', 'title' => 'Spaces we have *delivered*', 'center' => true])
@@ -72,7 +72,14 @@
 </section>
 @endif
 
-<section class="section bg-2">
+{{-- as on WordPress: the studio page also shows living space ideas, the ideas page shows our projects --}}
+@if($type === 'studio')
+    @include('web.partials.sections', ['only' => ['related'], 'related' => ['idea', 'Living space *ideas*', 'Living space ideas']])
+@elseif($type === 'idea')
+    @include('web.partials.sections', ['only' => ['related'], 'related' => ['project', 'Living space *projects*', 'Our projects']])
+@endif
+
+<section class="section bg-2 sk sk-house-wide">
     <div class="wrap split">
         <div>
             <span class="tag" data-anim="up">Like what you see?</span>
